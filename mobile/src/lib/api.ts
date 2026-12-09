@@ -59,6 +59,8 @@ export type Plan = {
 export type Me = {
   /** False while USCIS production access is pending (older servers don't send it). */
   uscisLive?: boolean;
+  /** Case Insights opt-in (older servers don't send it). */
+  insights?: { optedIn: boolean; text: { label: string; detail: string } };
   id: string;
   email: string;
   name: string | null;

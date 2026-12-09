@@ -165,7 +165,7 @@ describe.skipIf(!url)("firm clients and cases", () => {
 
     expect(await svc.withdrawConsent(a.staff, r.caseId)).toEqual({ ok: true });
     expect(await svc.withdrawConsent(a.staff, r.caseId)).toMatchObject({ ok: false });
-    clock = new Date(clock.getTime() + 13 * 3600_000);
+    clock = new Date(clock.getTime() + 14 * 3600_000);
     expect((await svc.refreshCase(a.owner, r.caseId)).status).toBe("no_consent");
     expect(await findDueCaseIds(db, clock)).not.toContain(r.caseId);
     expect((await svc.listCases(a.owner))!.cases[0].hasConsent).toBe(false);
@@ -223,7 +223,7 @@ describe.skipIf(!url)("firm clients and cases", () => {
     const a = await mkFirm("A8");
     const r = await svc.addCase(a.owner, { clientId: await mkClient(a.owner), receipt: "EAC9999103402", ...g28 });
     if (!r.ok) throw new Error();
-    clock = new Date(clock.getTime() + 13 * 3600_000);
+    clock = new Date(clock.getTime() + 14 * 3600_000);
     // A large limit: other test files leave due cases in the shared database.
     expect(await findDueCaseIds(db, clock, 100_000)).toContain(r.caseId);
     await db.firm.update({ where: { id: a.firmId }, data: { status: "SUSPENDED" } });

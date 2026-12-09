@@ -40,10 +40,10 @@
 
 ### 3. Case Insights opt-in: C4
 
-- [ ] **Pooling off now.**
-- [ ] **Opt-in on web and app**, off by default, can be withdrawn. Only opted-in users' own cases count.
-- [ ] **Firm views limited to opted-in data.**
-- [ ] **Disclosed in the privacy policy.**
+- [x] **Pooling off now.**
+- [x] **Opt-in on web and app**, off by default, can be withdrawn. Only opted-in users' own cases count.
+- [x] **Firm views limited to opted-in data.**
+- [x] **Disclosed in the privacy policy.**
 
 ### 4. Consent records: H4, H11 (part), M13, M19, M23, M24
 

@@ -9,6 +9,7 @@ import {
   disableMfaAction,
   startMfaEnrollAction,
   updateAlertsAction,
+  updateInsightsAction,
   updateProfileAction,
   type MfaState,
 } from "./actions";
@@ -57,6 +58,27 @@ export function AlertsForm({ emailOnChange }: { emailOnChange: boolean }) {
       </label>
       <div>
         <SubmitButton pendingText="Saving…">Save alerts</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+export function InsightsForm({ optedIn, label, detail }: { optedIn: boolean; label: string; detail: string }) {
+  const [state, action] = useActionState<FormState, FormData>(updateInsightsAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <FormMessage state={state} />
+      <label className="flex items-start gap-2">
+        <input type="checkbox" name="insightsOptIn" defaultChecked={optedIn} className="mt-1" aria-describedby="insights-detail" />
+        <span>
+          {label}
+          <span id="insights-detail" className="block text-sm text-[var(--muted)]">
+            {detail}
+          </span>
+        </span>
+      </label>
+      <div>
+        <SubmitButton pendingText="Saving…">Save</SubmitButton>
       </div>
     </form>
   );

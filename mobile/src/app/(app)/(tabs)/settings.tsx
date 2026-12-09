@@ -160,7 +160,7 @@ export default function Settings() {
   useRefreshOnForeground(refreshMe);
   if (!me) return null;
 
-  async function patch(body: Partial<{ name: string; locale: "en" | "es"; emailOnChange: boolean; pushOnChange: boolean }>) {
+  async function patch(body: Partial<{ name: string; locale: "en" | "es"; emailOnChange: boolean; pushOnChange: boolean; insightsOptIn: boolean }>) {
     try {
       setMe(await api<Me>("/api/v1/me", { method: "PATCH", body }));
       setNote({ tone: "success", text: t.saved });
@@ -255,6 +255,15 @@ export default function Settings() {
             wide={<AppearancePicker />}
           />
           <Row glyph={{ ios: "tag", md: "sell", fallback: "#" }} tint="blue" title={t.tags} text={t.manageTags} onPress={() => router.push("/tags")} />
+          {me.insights && (
+            <Row
+              glyph={{ ios: "chart.bar.xaxis", md: "bar_chart", fallback: "▤" }}
+              tint="blue"
+              title={me.insights.text.label}
+              text={me.insights.text.detail}
+              right={<Switch value={me.insights.optedIn} onValueChange={(v) => patch({ insightsOptIn: v })} accessibilityLabel={me.insights.text.label} {...switchColors} />}
+            />
+          )}
           <Row
             glyph={{ ios: "envelope", md: "mail", fallback: "@" }}
             tint="green"

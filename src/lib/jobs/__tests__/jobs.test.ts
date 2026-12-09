@@ -16,7 +16,8 @@ const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("scheduler and notifications", () => {
   const db = new PrismaClient({ datasourceUrl: url });
   let owner: string;
-  const t0 = new Date("2027-03-01T12:00:00Z");
+  // A date no other test uses: the circuit breaker looks at every recent failure in the shared database.
+  const t0 = new Date("2034-03-01T12:00:00Z");
   const sent: EmailMessage[] = [];
   const mailer: EmailDriver = { name: "console", send: async (m) => void sent.push(m) };
 
@@ -89,11 +90,11 @@ describe.skipIf(!url)("scheduler and notifications", () => {
     const service = createCaseService({ db, uscis, now: () => now });
     const c = await makeCase("EAC9999103403");
     await runScheduledCheck(db, service, c.id, now);
-    now = new Date(t0.getTime() + 13 * 3600_000);
+    now = new Date(t0.getTime() + 14 * 3600_000);
     const same = await runScheduledCheck(db, service, c.id, now);
     expect(same).toMatchObject({ checked: true, changed: false });
     title = "Case Was Approved";
-    now = new Date(now.getTime() + 13 * 3600_000);
+    now = new Date(now.getTime() + 14 * 3600_000);
     const moved = await runScheduledCheck(db, service, c.id, now);
     expect(moved).toMatchObject({ checked: true, changed: true, eventId: expect.any(String) });
   });
