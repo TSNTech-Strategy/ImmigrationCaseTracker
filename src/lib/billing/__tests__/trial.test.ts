@@ -26,6 +26,16 @@ describe("trial email rules", () => {
 const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)("Free plan and Premium trial", () => {
+  // These tests cover the live service (trials, checkout, firm trials), which only runs once USCIS
+  // production access is approved; the test period before that is covered in launch.test.ts.
+  const savedUscisEnv = process.env.USCIS_ENV;
+  beforeAll(() => {
+    process.env.USCIS_ENV = "production";
+  });
+  afterAll(() => {
+    if (savedUscisEnv === undefined) delete process.env.USCIS_ENV;
+    else process.env.USCIS_ENV = savedUscisEnv;
+  });
   const db = new PrismaClient({ datasourceUrl: url });
   let clock = new Date("2027-09-01T12:00:00Z");
   const now = () => clock;

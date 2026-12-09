@@ -3,6 +3,10 @@ import { Suspense } from "react";
 import { QueryNotice } from "@/components/query-notice";
 import { FIRM_PLANS, formatUsd, perMonth, PLAN_LIMITS, PREMIUM_TRIAL_DAYS, PRICES } from "@/lib/plans";
 import { SITE } from "@/lib/site";
+import { isUscisLive, PENDING_STATEMENT } from "@/lib/launch";
+
+// While USCIS production access is pending, nothing on this page may claim live USCIS checking.
+const LIVE = isUscisLive();
 
 const NOTICES: Record<string, string> = {
   "account-deleted": "Your account and all of your case data have been deleted.",
@@ -28,11 +32,16 @@ const JOURNEY = [
 ];
 
 const FAQ: [string, string][] = [
-  ["Is CasePingo part of USCIS?", "No. We're an independent company. We read your status from USCIS's official Case Status API, and USCIS remains the authoritative source. We can't change, speed up or influence a case."],
+  [
+    "Is CasePingo part of USCIS?",
+    LIVE
+      ? "No. We're an independent company. We read your status from USCIS's official Case Status API, and USCIS remains the authoritative source. We can't change, speed up or influence a case."
+      : `No. We're an independent company. ${PENDING_STATEMENT} USCIS remains the authoritative source. We can't change, speed up or influence a case.`,
+  ],
   ["Where does the status come from?", "From the same USCIS data you see at egov.uscis.gov, in USCIS's exact wording, in English and Spanish. We show when we last checked and when we last saw it change, separately."],
   ["What do you do with my receipt number?", "We encrypt it before storing it, show only the last three digits after you add it, and never put it in emails or notifications. You can delete a case, or your whole account, at any time."],
   ["Can I track my parents' or my spouse's case?", "Yes, if they've given you permission. You confirm that each time you add a case, and Premium covers up to 10 cases."],
-  ["What does the Free plan include?", `One case. You can check it yourself up to ${PLAN_LIMITS.FREE.manualChecksPerDay} times a day and see the full history. Automatic checks and alerts are part of Premium, and new accounts get ${PREMIUM_TRIAL_DAYS} days of Premium to try them.`],
+  ["What does the Free plan include?", `One case. You can check it yourself up to ${PLAN_LIMITS.FREE.manualChecksPerDay} times a day and see the full history. Automatic checks and alerts are part of Premium${LIVE ? `, and new accounts get ${PREMIUM_TRIAL_DAYS} days of Premium to try them` : `; once USCIS approves our live connection, every account gets ${PREMIUM_TRIAL_DAYS} days of Premium to try them`}.`],
   ["Do you give legal advice?", "No. For questions about your case, speak with an immigration attorney or a DOJ-accredited representative."],
 ];
 
@@ -49,10 +58,19 @@ export default function Home() {
       <section className="mx-auto grid w-full max-w-6xl gap-12 px-4 pb-16 pt-10 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-16">
         <div className="flex flex-col gap-6">
           <p className="text-sm font-semibold text-[var(--brand-red-text)]">USCIS case alerts for families and immigration law firms</p>
-          <h1 className="text-4xl leading-[1.08] sm:text-5xl lg:text-[3.6rem]">We check your USCIS case, so you don&apos;t have to.</h1>
+          <h1 className="text-4xl leading-[1.08] sm:text-5xl lg:text-[3.6rem]">{LIVE ? <>We check your USCIS case, so you don&apos;t have to.</> : <>Built to check your USCIS case, so you don&apos;t have to.</>}</h1>
           <p className="max-w-xl text-lg leading-relaxed text-[var(--muted)]">
-            Enter the receipt number from your I-797C notice. With Premium, CasePingo checks it with USCIS every day (twice a day while it&apos;s moving), keeps every change
-            it sees, and emails you when the status moves. In English or Spanish.
+            {LIVE ? (
+              <>
+                Enter the receipt number from your I-797C notice. With Premium, CasePingo checks it with USCIS every day (twice a day while it&apos;s moving), keeps every change
+                it sees, and emails you when the status moves. In English or Spanish.
+              </>
+            ) : (
+              <>
+                {PENDING_STATEMENT} Once it&apos;s approved, CasePingo will check your receipt number with USCIS every day, keep every change it sees, and email you when the
+                status moves. In English or Spanish.
+              </>
+            )}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link href="/signup" className="rounded-lg bg-[var(--accent)] px-5 py-3 font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]">
@@ -63,7 +81,7 @@ export default function Home() {
             </Link>
           </div>
           <p className="text-sm text-[var(--muted)]">
-            {PREMIUM_TRIAL_DAYS} days of Premium included. No card needed. Not affiliated with USCIS.
+            {LIVE ? `${PREMIUM_TRIAL_DAYS} days of Premium included. No card needed.` : "Free while USCIS access is pending. No card needed."} Not affiliated with USCIS.
           </p>
         </div>
 
@@ -140,7 +158,7 @@ export default function Home() {
             </thead>
             <tbody className="divide-y divide-[var(--border)] bg-[var(--surface)]">
               {[
-                ["Who checks", "You, whenever you remember", "We do, every day"],
+                ["Who checks", "You, whenever you remember", LIVE ? "We do, every day" : "We will, every day, once USCIS approves our live connection"],
                 ["When you hear about a change", "Next time you look", "By email shortly after we see it"],
                 ["History", "Only the latest status", "Every change we've seen, with dates"],
                 ["Family members", "One receipt number at a time", "Up to 10 cases on one screen"],
@@ -168,7 +186,7 @@ export default function Home() {
             </h2>
             <ul className="flex flex-col gap-3 text-[var(--foreground)]">
               {[
-                "Reads your status from the official USCIS Case Status API",
+                LIVE ? "Reads your status from the official USCIS Case Status API" : "Designed to read your status from the official USCIS Case Status API (live access pending USCIS approval)",
                 "Keeps a dated history of every change we see",
                 "Emails you when it changes (phone notifications with our app, coming soon)",
                 "Shows status texts in English and Spanish",

@@ -1,6 +1,6 @@
 /** Firm workspaces against a real Postgres (TEST_DATABASE_URL; skipped otherwise). */
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import type { EmailDriver, EmailMessage } from "@/lib/email";
 import { createFirmService, TRIAL_CASE_LIMIT } from "../service";
@@ -8,6 +8,16 @@ import { createFirmService, TRIAL_CASE_LIMIT } from "../service";
 const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)("firm service", () => {
+  // These tests cover the live service (trials, checkout, firm trials), which only runs once USCIS
+  // production access is approved; the test period before that is covered in launch.test.ts.
+  const savedUscisEnv = process.env.USCIS_ENV;
+  beforeAll(() => {
+    process.env.USCIS_ENV = "production";
+  });
+  afterAll(() => {
+    if (savedUscisEnv === undefined) delete process.env.USCIS_ENV;
+    else process.env.USCIS_ENV = savedUscisEnv;
+  });
   const db = new PrismaClient({ datasourceUrl: url });
   const sent: EmailMessage[] = [];
   const mailer: EmailDriver = { name: "console", send: async (m) => void sent.push(m) };

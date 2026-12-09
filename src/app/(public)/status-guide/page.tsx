@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isUscisLive } from "@/lib/launch";
 import Link from "next/link";
 import { statusDotClass } from "@/components/status-badge";
 import type { StatusCategory } from "@/lib/status-category";
@@ -67,7 +68,9 @@ export default function StatusGuideIndex() {
         <div>
           <p className="text-lg font-semibold">Get told when your status changes</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            CasePingo checks your case with USCIS and shows this explanation next to the official wording.
+            {isUscisLive()
+              ? "CasePingo checks your case with USCIS and shows this explanation next to the official wording."
+              : "Once USCIS approves our live connection, CasePingo will check your case with USCIS and show this explanation next to the official wording."}
           </p>
         </div>
         <Link href="/signup" className="whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 py-2.5 text-center font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]">

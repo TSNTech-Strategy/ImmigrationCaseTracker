@@ -43,6 +43,8 @@ async function stateFromClaims(claims: Claims): Promise<SessionState> {
     await prisma.user.update({ where: { id: created.id }, data: { legalAcceptedVersion: SITE.legalVersion, legalAcceptedAt: new Date() } });
     await createTrialService({ db: prisma }).grantNewAccountTrial(created.id, created.email);
   });
+  // Accounts made while USCIS access was pending get their trial at go-live (no-op before that).
+  if (u.plan === "FREE" && !u.trialEndsAt) await createTrialService({ db: prisma }).grantDeferredTrial(u);
   // Dormant-account clean-up needs the last sign-in; written at most once a day.
   const seen = lastSeenUpdate(u, new Date());
   if (seen) await prisma.user.update({ where: { id: u.id }, data: seen });

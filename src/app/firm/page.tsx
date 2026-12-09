@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isUscisLive } from "@/lib/launch";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { firmDashboardService, firmDataService, firmService } from "@/lib/firms";
@@ -33,7 +34,7 @@ const NOTICES: Record<string, string> = {
 };
 
 function trialText(trialEndsAt: Date | null, now: Date) {
-  if (!trialEndsAt) return null;
+  if (!trialEndsAt) return isUscisLive() ? null : "Test period: your 14-day free trial starts when USCIS approves our live connection.";
   const days = Math.ceil((trialEndsAt.getTime() - now.getTime()) / 86_400_000);
   if (days <= 0) return "Your free trial has ended, so your firm's cases aren't being checked. An Owner can choose a plan in Billing.";
   return `Free trial: ${days} day${days === 1 ? "" : "s"} left.`;

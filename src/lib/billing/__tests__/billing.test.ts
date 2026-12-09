@@ -15,6 +15,16 @@ import { createBillingService, type StripePort } from "../service";
 const url = process.env.TEST_DATABASE_URL;
 
 describe.skipIf(!url)("billing", () => {
+  // These tests cover the live service (trials, checkout, firm trials), which only runs once USCIS
+  // production access is approved; the test period before that is covered in launch.test.ts.
+  const savedUscisEnv = process.env.USCIS_ENV;
+  beforeAll(() => {
+    process.env.USCIS_ENV = "production";
+  });
+  afterAll(() => {
+    if (savedUscisEnv === undefined) delete process.env.USCIS_ENV;
+    else process.env.USCIS_ENV = savedUscisEnv;
+  });
   const db = new PrismaClient({ datasourceUrl: url });
   let clock = new Date("2027-07-01T12:00:00Z");
   const now = () => clock;
@@ -101,6 +111,17 @@ describe.skipIf(!url)("billing", () => {
     await db.auditLog.deleteMany({ where: { actorUserId: { in: users } } });
     await db.user.deleteMany({ where: { id: { in: users } } });
     await db.$disconnect();
+  });
+
+  it("sells nothing while USCIS production access is pending", async () => {
+    const u = await mkUser();
+    process.env.USCIS_ENV = "sandbox";
+    try {
+      expect(await billing.startCheckout(u, { kind: "premium", interval: "year" })).toMatchObject({ ok: false, error: expect.stringMatching(/open once USCIS approves/) });
+      expect(calls.checkout).toHaveLength(0);
+    } finally {
+      process.env.USCIS_ENV = "production";
+    }
   });
 
   it("starts Premium checkout with one Stripe customer, the right price, Stripe Tax and our metadata", async () => {
@@ -215,7 +236,7 @@ describe.skipIf(!url)("billing", () => {
     // Firm Plus waits for a confirmed USCIS quota; once open, yearly billing works like the others.
     expect(await billing.startCheckout(owner, { kind: "firm", plan: "PLUS", interval: "year" })).toMatchObject({ ok: false, error: expect.stringMatching(/isn't open yet/) });
     expect(calls.checkout).toHaveLength(2);
-    const open = createBillingService({ db, stripe, mailer, siteUrl: "https://casepingo.test", now, env: { FIRM_PLUS_OPEN: "true" } });
+    const open = createBillingService({ db, stripe, mailer, siteUrl: "https://casepingo.test", now, env: { FIRM_PLUS_OPEN: "true", USCIS_ENV: "production" } });
     await open.startCheckout(owner, { kind: "firm", plan: "PLUS", interval: "year" });
     expect(calls.checkout[2].line_items).toEqual([{ price: "price_casepingo_firm_plus_year", quantity: 1 }]);
 

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { isUscisLive } from "@/lib/launch";
 import { digest } from "@/lib/crypto";
 import { receiptDigestOf } from "@/lib/cases/receipt-store";
 import type { EmailDriver } from "@/lib/email";
@@ -48,11 +49,26 @@ export function isDisposableEmail(email: string): boolean {
 const emailKey = (email: string) => `email:${digest(`trial-email:${canonicalEmail(email)}`)}`;
 const receiptKey = (receipt: string) => `receipt:${receiptDigestOf(receipt)}`;
 
-export function createTrialService({ db, mailer, siteUrl, now = () => new Date() }: { db: PrismaClient; mailer?: EmailDriver; siteUrl?: string; now?: () => Date }) {
+export function createTrialService({
+  db,
+  mailer,
+  siteUrl,
+  now = () => new Date(),
+  env = process.env,
+}: {
+  db: PrismaClient;
+  mailer?: EmailDriver;
+  siteUrl?: string;
+  now?: () => Date;
+  env?: Record<string, string | undefined>;
+}) {
   const ent = createEntitlements({ db, now });
 
   /** A brand-new account: start the Premium trial unless this email already had one. */
   async function grantNewAccountTrial(userId: string, email: string): Promise<{ granted: boolean }> {
+    // On the USCIS test system no trial starts (it would run out while real cases can't be
+    // checked); accounts made now get theirs at go-live (see grantDeferredTrial).
+    if (!isUscisLive(env)) return { granted: false };
     try {
       await db.trialLedger.create({ data: { key: emailKey(email), kind: "email" } });
     } catch (err) {
@@ -129,7 +145,17 @@ export function createTrialService({ db, mailer, siteUrl, now = () => new Date()
     return subs > 0;
   }
 
-  return { grantNewAccountTrial, guardReceiptDuringTrial, runTrialJobs };
+  /**
+   * After go-live: an account made while USCIS access was pending, that never had a trial, gets
+   * one now (once per email, as for new accounts). Otherwise it's marked so this runs only once.
+   */
+  async function grantDeferredTrial(user: { id: string; email: string; plan: string; trialEndsAt: Date | null }): Promise<void> {
+    if (!isUscisLive(env) || user.plan !== "FREE" || user.trialEndsAt) return;
+    const r = await grantNewAccountTrial(user.id, user.email);
+    if (!r.granted) await db.user.update({ where: { id: user.id }, data: { trialEndsAt: new Date(0) } });
+  }
+
+  return { grantNewAccountTrial, grantDeferredTrial, guardReceiptDuringTrial, runTrialJobs };
 }
 
 export type TrialService = ReturnType<typeof createTrialService>;
