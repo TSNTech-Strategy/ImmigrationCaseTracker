@@ -57,6 +57,8 @@ export type Plan = {
   trialEndsAt: string | null;
 };
 export type Me = {
+  /** False while USCIS production access is pending (older servers don't send it). */
+  uscisLive?: boolean;
   id: string;
   email: string;
   name: string | null;

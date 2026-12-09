@@ -1,4 +1,5 @@
 import type { BillingProduct, PrismaClient } from "@prisma/client";
+import { isUscisLive, PLANS_PENDING } from "@/lib/launch";
 import type Stripe from "stripe";
 import type { EmailDriver } from "@/lib/email";
 import { renewalReminderEmail } from "@/lib/email/templates";
@@ -131,6 +132,8 @@ export function createBillingService({ db, stripe, mailer, siteUrl, automaticTax
     const existing = await db.subscription.findMany({ where: p.firm ? { firmId: p.firm.id } : { userId: p.user.id, product: "PREMIUM" } });
     if (existing.some((s) => isEntitled(s, t))) return openPortal(userId, choice.kind === "firm" ? "firm" : "user");
 
+    // Nothing is sold until USCIS approves the live connection (paid features can't work before).
+    if (!isUscisLive(env)) return fail(PLANS_PENDING);
     if (choice.kind === "firm" && choice.plan === "PLUS" && !firmPlusOpen(env)) {
       return fail("Firm Plus isn't open yet. Choose Firm for now, or write to us to join the Firm Plus waitlist.");
     }

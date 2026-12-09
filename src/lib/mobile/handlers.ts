@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { isUscisLive } from "@/lib/launch";
 import { z } from "zod";
 import type { CaseService, RefreshResult } from "@/lib/cases/service";
 import { caseViewSelect } from "@/lib/cases/service";
@@ -107,6 +108,8 @@ export function createMobileApi({
       email: u.email,
       name: u.name,
       locale: u.locale,
+      // False while USCIS production access is pending: the app shows the test-system notice.
+      uscisLive: isUscisLive(),
       twoFactor: Boolean(u.mfaEnrolledAt),
       plan: {
         id: u.plan,

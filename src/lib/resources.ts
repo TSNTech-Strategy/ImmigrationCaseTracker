@@ -84,7 +84,7 @@ export const RESOURCES: Resource[] = [
         heading: { en: "While you wait", es: "Mientras espera" },
         bullets: [
           { en: "Keep your address up to date with USCIS so you don't miss mail.", es: "Mantenga su dirección actualizada con USCIS para no perder correspondencia." },
-          { en: "CasePingo checks your case and tells you when the status changes.", es: "CasePingo revisa su caso y le avisa cuando cambia el estado." },
+          { en: "CasePingo is built to check your case and tell you when the status changes (live USCIS access pending approval).", es: "CasePingo está hecho para revisar su caso y avisarle cuando cambia el estado (acceso en vivo a USCIS pendiente de aprobación)." },
         ],
       },
     ],

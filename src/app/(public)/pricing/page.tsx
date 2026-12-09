@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isUscisLive, PLANS_PENDING } from "@/lib/launch";
 import Link from "next/link";
 import { TRIAL_CASE_LIMIT, TRIAL_DAYS } from "@/lib/firms/service";
 import { FIRM_PLANS, firmPlusOpen, formatUsd, FOUNDING_FIRM_OFFER, perMonth, PRICES } from "@/lib/plans";
@@ -30,7 +31,7 @@ const INDIVIDUAL: Card[] = [
     price: "$0",
     period: "",
     note: "Free forever. No card needed.",
-    features: ["1 case", "Check the status yourself, up to 3 times a day", "Full status history, English and Spanish", "New accounts start with 7 days of Premium"],
+    features: ["1 case", "Check the status yourself, up to 3 times a day", "Full status history, English and Spanish", isUscisLive() ? "New accounts start with 7 days of Premium" : "7 days of Premium for every account once USCIS approves our live connection"],
     cta: { label: "Create a free account", href: "/signup" },
   },
   {
@@ -40,7 +41,7 @@ const INDIVIDUAL: Card[] = [
     period: "/year",
     note: `That's ${perMonth(PRICES.premium.yearly)} a month. Or ${formatUsd(PRICES.premium.monthly)} month to month.`,
     features: [
-      "Checked automatically every day, twice a day while your case is moving",
+      isUscisLive() ? "Checked automatically every day, twice a day while your case is moving" : "Automatic daily checks, once USCIS approves our live connection",
       "Email alert the moment a status changes; phone push alerts with the app",
       "Up to 10 cases for the whole family",
       "Everything in Free",
@@ -62,7 +63,7 @@ const FIRM_FEATURES: Record<"SOLO" | "FIRM" | "PLUS", string[]> = {
   note: `Or ${formatUsd(FIRM_PLANS[k].yearly)} a year (2 months free).`,
   features: [`Up to ${FIRM_PLANS[k].maxCases.toLocaleString("en-US")} client cases`, FIRM_PLANS[k].maxUsers ? `${FIRM_PLANS[k].maxUsers} team members included` : "Unlimited team members", ...FIRM_FEATURES[k]],
   highlight: k === "FIRM",
-  cta: { label: "Start your free trial", href: "/firm" },
+  cta: isUscisLive() ? { label: "Start your free trial", href: "/firm" } : { label: "Set up your workspace", href: "/firm" },
 }));
 
 /** Firm Plus waits for a confirmed USCIS quota (firmPlusOpen); until then it's a waitlist. */
@@ -76,7 +77,7 @@ function firmCards(): Card[] {
 }
 
 function PlanCard({ p: card }: { p: Card }) {
-  const p = billingEnabled() && card.paid ? { ...card, cta: card.paid } : card;
+  const p = billingEnabled() && isUscisLive() && card.paid ? { ...card, cta: card.paid } : card;
   return (
     <li
       className={`relative flex flex-col gap-5 rounded-xl border bg-[var(--surface)] p-7 ${p.highlight ? "border-2 border-[var(--accent)] shadow-[var(--shadow)]" : "border-[var(--border)]"}`}
@@ -151,7 +152,9 @@ export default function Pricing() {
             For immigration law firms (CasePingo Pro)
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Every firm starts with a {TRIAL_DAYS}-day free trial for up to {TRIAL_CASE_LIMIT} cases. No card needed.
+            {isUscisLive()
+              ? `Every firm starts with a ${TRIAL_DAYS}-day free trial for up to ${TRIAL_CASE_LIMIT} cases. No card needed.`
+              : `You can set up your workspace now and try it with USCIS's sample receipts (up to ${TRIAL_CASE_LIMIT} cases). Your ${TRIAL_DAYS}-day free trial starts when USCIS approves our live connection. No card needed.`}
           </p>
         </div>
         <p className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--brand-red)] bg-[var(--surface)] px-5 py-4 text-sm">
@@ -180,7 +183,7 @@ export default function Pricing() {
           <li>If you cancel, you keep Premium until the end of the period you paid for, then move to Free. Your cases and history stay.</li>
         </ul>
         <p className="text-[var(--muted)]">
-          {billingEnabled() ? "Prices don't include sales tax, which is added at checkout where it applies." : "Paid plans aren't available yet. Everyone can use the Free plan today."}
+          {!isUscisLive() ? PLANS_PENDING : billingEnabled() ? "Prices don't include sales tax, which is added at checkout where it applies." : "Paid plans aren't available yet. Everyone can use the Free plan today."}
         </p>
       </section>
     </div>

@@ -174,6 +174,7 @@ export default function Cases() {
           setRefreshing(false);
         }}
       >
+        {me?.uscisLive === false && <Banner tone="plain">{t.uscisPending}</Banner>}
         <LargeHeader
           title={t.myCases}
           // While loading, keep the line (no "add a case" flash before the list arrives).

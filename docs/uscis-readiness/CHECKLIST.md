@@ -34,9 +34,9 @@
 
 ### 2. Honest test-system mode: C2, C3, H15, H16
 
-- [ ] **C2: wording.** While pending, use "designed to integrate with the official USCIS Case Status API; live API integration is pending USCIS production access approval". Add a site-wide notice and an in-app notice.
-- [ ] **C3 / H15: on the test system,** no trials, checkout closed, and the paid features are labelled.
-- [ ] **H16: test-system notice on the mobile case screens.**
+- [x] **C2: wording.** While pending, use "designed to integrate with the official USCIS Case Status API; live API integration is pending USCIS production access approval". Add a site-wide notice and an in-app notice.
+- [x] **C3 / H15: on the test system,** no trials, checkout closed, and the paid features are labelled.
+- [x] **H16: test-system notice on the mobile case screens.**
 
 ### 3. Case Insights opt-in: C4
 

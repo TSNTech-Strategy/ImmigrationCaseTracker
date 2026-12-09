@@ -216,6 +216,7 @@ export default function CaseScreen() {
         }}
       >
         <Stack.Screen options={{ title: code ? `${code} · ${cs.receiptMasked}` : cs.receiptMasked }} />
+        {me?.uscisLive === false && <Banner tone="plain">{t.uscisPending}</Banner>}
         {renaming === null ? (
           <View style={{ gap: space(1) }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: space(2) }}>

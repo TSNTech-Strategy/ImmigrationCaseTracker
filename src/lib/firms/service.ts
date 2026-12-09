@@ -1,4 +1,5 @@
 import { isTimeZone } from "./profile";
+import { isUscisLive } from "@/lib/launch";
 import { createHash, randomBytes } from "node:crypto";
 import type { Firm, FirmMembership, FirmRole, PrismaClient } from "@prisma/client";
 import type { EmailDriver } from "@/lib/email";
@@ -47,6 +48,11 @@ export async function findFirmContext(db: PrismaClient, userId: string): Promise
   });
   if (!membership) return null;
   const { firm, ...m } = membership;
+  // A firm created while USCIS access was pending starts its 14-day trial at go-live.
+  if (!firm.plan && !firm.trialEndsAt && isUscisLive()) {
+    const started = await db.firm.update({ where: { id: firm.id }, data: { trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86_400_000) } });
+    return { firm: started, membership: m };
+  }
   return { firm, membership: m };
 }
 
@@ -67,7 +73,8 @@ export function createFirmService({ db, mailer, siteUrl, now = () => new Date() 
         data: {
           name: clean,
           caseLimit: TRIAL_CASE_LIMIT,
-          trialEndsAt: new Date(t.getTime() + TRIAL_DAYS * 86_400_000),
+          // The 14-day trial starts at go-live; before that the firm is in its test period.
+          trialEndsAt: isUscisLive() ? new Date(t.getTime() + TRIAL_DAYS * 86_400_000) : null,
           memberships: { create: { userId, role: "OWNER" } },
         },
       });

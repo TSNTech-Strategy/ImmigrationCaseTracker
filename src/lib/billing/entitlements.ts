@@ -1,4 +1,5 @@
 import type { BillingProduct, Firm, FirmPlan, Plan, PrismaClient, Subscription } from "@prisma/client";
+import { isUscisLive } from "@/lib/launch";
 import { FIRM_PLANS, PLAN_LIMITS } from "@/lib/plans";
 import { TRIAL_CASE_LIMIT } from "@/lib/firms/service";
 import { firmPlanForProduct } from "./catalog";
@@ -29,15 +30,17 @@ export function isEntitled(s: SubLike, now: Date): boolean {
 }
 
 /** May this firm's cases be checked right now? (paid plan, or trial still running) */
-export function firmChecksAllowed(firm: Pick<Firm, "plan" | "trialEndsAt" | "status">, now: Date): boolean {
+export function firmChecksAllowed(firm: Pick<Firm, "plan" | "trialEndsAt" | "status">, now: Date, env: Record<string, string | undefined> = process.env): boolean {
   if (firm.status !== "ACTIVE") return false;
+  // While USCIS access is pending a firm is in its test period: the trial clock hasn't started.
+  if (!firm.plan && !firm.trialEndsAt && !isUscisLive(env)) return true;
   return Boolean(firm.plan) || Boolean(firm.trialEndsAt && firm.trialEndsAt > now);
 }
 
 /** Prisma filter version of firmChecksAllowed, for the scheduler. */
-export const firmChecksAllowedWhere = (now: Date) => ({
+export const firmChecksAllowedWhere = (now: Date, env: Record<string, string | undefined> = process.env) => ({
   status: "ACTIVE" as const,
-  OR: [{ plan: { not: null } }, { trialEndsAt: { gt: now } }],
+  OR: [{ plan: { not: null } }, { trialEndsAt: { gt: now } }, ...(isUscisLive(env) ? [] : [{ plan: null, trialEndsAt: null }])],
 });
 
 export function createEntitlements({ db, now = () => new Date() }: { db: PrismaClient; now?: () => Date }) {

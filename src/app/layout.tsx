@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { PendingNotice } from "@/components/pending-notice";
 import { Geist_Mono, Plus_Jakarta_Sans, Source_Serif_4 } from "next/font/google";
 import { THEME_INIT_SCRIPT } from "@/components/theme-toggle";
 import "./globals.css";
@@ -43,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <PendingNotice />
+        {children}
+      </body>
     </html>
   );
 }

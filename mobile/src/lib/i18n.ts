@@ -315,6 +315,8 @@ const en = {
   insightsCollecting: (form: string) => `We're still collecting cases for Form ${form}. Numbers appear as more people track cases like yours.`,
   insightsNoForm: "Insights appear once USCIS reports this case's form.",
   insightsDemo: "Demo data: these numbers come from simulated statuses, not from USCIS.",
+  uscisPending:
+    "CasePingo is designed to integrate with the official USCIS Case Status API. Live API integration is pending USCIS production access approval. Until then, only USCIS's sample receipts can be checked.",
   insightsYourCase: "Your case so far",
   insightsSinceFiling: "Since filing",
   insightsTotalTime: "Total time",
@@ -527,10 +529,10 @@ const en = {
   yesterdayHeading: "Yesterday",
   daysAgo: (n: number) => `${n} days ago`,
   welcomeFirst: "Your USCIS case,",
-  welcomeSecond: "checked for you.",
+  welcomeSecond: "made simple.",
   features: {
     receipt: { title: "Add your receipt", text: "Enter the number from your USCIS notice once." },
-    alerts: { title: "Get alerts when it changes", text: "We check with USCIS and tell you by email or notification." },
+    alerts: { title: "Get alerts when it changes", text: "Built to check with USCIS and tell you by email or notification." },
     guide: { title: "Know what it means", text: "Plain-language explanations of every common status." },
     privacy: { title: "Private by design", text: "Receipt numbers are encrypted. No ads, no tracking." },
   },
@@ -863,6 +865,8 @@ const es: Strings = {
   insightsCollecting: (form: string) => `Todavía estamos reuniendo casos del Formulario ${form}. Los números aparecen cuando más personas siguen casos como el suyo.`,
   insightsNoForm: "El análisis aparece cuando USCIS informa el formulario de este caso.",
   insightsDemo: "Datos de demostración: estos números vienen de estados simulados, no de USCIS.",
+  uscisPending:
+    "CasePingo está diseñado para integrarse con la API oficial de estado de casos de USCIS. La integración en vivo está pendiente de la aprobación de acceso de producción de USCIS. Mientras tanto, solo se pueden consultar los recibos de muestra de USCIS.",
   insightsYourCase: "Su caso hasta ahora",
   insightsSinceFiling: "Desde la presentación",
   insightsTotalTime: "Tiempo total",
@@ -1076,10 +1080,10 @@ const es: Strings = {
   yesterdayHeading: "Ayer",
   daysAgo: (n: number) => `hace ${n} días`,
   welcomeFirst: "Su caso de USCIS,",
-  welcomeSecond: "nosotros lo revisamos.",
+  welcomeSecond: "más fácil.",
   features: {
     receipt: { title: "Agregue su recibo", text: "Ingrese una vez el número de su aviso de USCIS." },
-    alerts: { title: "Alertas cuando cambie", text: "Consultamos con USCIS y le avisamos por correo o notificación." },
+    alerts: { title: "Alertas cuando cambie", text: "Hecho para consultar con USCIS y avisarle por correo o notificación." },
     guide: { title: "Entienda qué significa", text: "Explicaciones sencillas de cada estado común." },
     privacy: { title: "Privado por diseño", text: "Los números de recibo se cifran. Sin anuncios ni rastreo." },
   },

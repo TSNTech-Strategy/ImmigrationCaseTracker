@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isUscisLive, PLANS_PENDING } from "@/lib/launch";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CheckoutButton, PortalButton } from "@/app/billing/buttons";
@@ -21,6 +22,8 @@ export default async function FirmBillingPage({ searchParams }: PageProps<"/firm
   const sp = await searchParams;
   const isOwner = ctx.membership.role === "OWNER";
   const enabled = billingEnabled();
+  // Nothing is sold while USCIS access is pending; existing subscribers can still manage billing.
+  const canBuy = enabled && isUscisLive();
 
   if (enabled && sp.billing === "success" && typeof sp.session_id === "string" && isOwner) {
     try {
@@ -72,7 +75,7 @@ export default async function FirmBillingPage({ searchParams }: PageProps<"/firm
           ))}
         </ul>
         <div className="mt-auto">
-          {enabled && isOwner && !firm.plan && (
+          {canBuy && isOwner && !firm.plan && (
             key === "PLUS" && !firmPlusOpen() ? (
               <p className="text-sm text-[var(--muted)]">
                 Opening soon, once USCIS confirms our capacity for larger firms.{" "}
@@ -124,6 +127,11 @@ export default async function FirmBillingPage({ searchParams }: PageProps<"/firm
           <p>
             <strong>{FIRM_PLANS[firm.plan].label}</strong>
             {sub ? `, billed ${sub.interval === "year" ? "yearly" : "monthly"}` : ""}
+          </p>
+        ) : !firm.trialEndsAt && !isUscisLive() ? (
+          <p>
+            <strong>Test period</strong>: up to {TRIAL_CASE_LIMIT} cases, using USCIS&apos;s test system. Your 14-day free trial starts when USCIS approves our
+            live connection.
           </p>
         ) : trialDays > 0 ? (
           <p>
@@ -198,7 +206,7 @@ export default async function FirmBillingPage({ searchParams }: PageProps<"/firm
       </div>
       <ul className="grid gap-4 md:grid-cols-3">{order.map(planCard)}</ul>
       <p className="text-sm text-[var(--muted)]">Price per firm, not per person: everyone on your team is included up to the plan&apos;s limit. Need more than {FIRM_PLANS.PLUS.maxCases.toLocaleString("en-US")} cases? Write to us.</p>
-      {!enabled && <p className="text-sm text-[var(--muted)]">Paid plans are coming soon.</p>}
+      {!canBuy && <p className="text-sm text-[var(--muted)]">{isUscisLive() ? "Paid plans are coming soon." : PLANS_PENDING}</p>}
       <p className="text-xs text-[var(--muted)]">
         Secure payment by Stripe. Sales tax is added where it applies; you can add your firm&apos;s tax ID at checkout. Cancel any time: your plan
         stays on until the end of the period you paid for.

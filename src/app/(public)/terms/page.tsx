@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isUscisLive, PENDING_STATEMENT } from "@/lib/launch";
 import Link from "next/link";
 import { Prose } from "@/components/public-chrome";
 import { SITE } from "@/lib/site";
@@ -18,7 +19,8 @@ export default function Terms() {
       <h2>The service</h2>
       <p>
         {SITE.name} retrieves case statuses from the official USCIS Case Status API for receipt numbers you are authorized to
-        track, and shows them to you. {SITE.disclaimer}
+        track, and shows them to you. {!isUscisLive() && <>{PENDING_STATEMENT} Until then, the service connects only to USCIS&apos;s test system. </>}
+        {SITE.disclaimer}
       </p>
 
       <h2>Not legal advice; USCIS is authoritative</h2>

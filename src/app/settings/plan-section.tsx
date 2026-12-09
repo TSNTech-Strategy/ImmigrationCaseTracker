@@ -1,4 +1,5 @@
 import type { Plan } from "@prisma/client";
+import { isUscisLive, PLANS_PENDING } from "@/lib/launch";
 import { CheckoutButton, PortalButton } from "@/app/billing/buttons";
 import { billingEnabled, billingService, billingTestMode } from "@/lib/billing";
 import { PLAN_LIMITS, PRICES, describeCadence, formatUsd, perMonth } from "@/lib/plans";
@@ -9,6 +10,8 @@ const day = (d: Date) => d.toLocaleDateString("en-US", { year: "numeric", month:
 /** Settings → Plan: what you have, and how to upgrade, cancel or manage billing. */
 export async function PlanSection({ userId, plan: planIn, billing, sessionId }: { userId: string; plan: Plan; billing?: string; sessionId?: string }) {
   const enabled = billingEnabled();
+  // Nothing is sold while USCIS access is pending; existing subscribers can still manage billing.
+  const canBuy = enabled && isUscisLive();
   let plan = planIn;
   let confirmNote: string | null = null;
   if (enabled && billing === "success" && sessionId) {
@@ -71,10 +74,12 @@ export async function PlanSection({ userId, plan: planIn, billing, sessionId }: 
         </p>
       )}
 
-      {!enabled ? (
+      {!canBuy ? (
         plan === "FREE" && (
           <p className="text-sm text-[var(--muted)]">
-            Premium (automatic daily checks, twice a day while a case is moving, alerts, up to 10 family cases) is coming soon for {formatUsd(PRICES.premium.yearly)} a year.
+            {isUscisLive()
+              ? `Premium (automatic daily checks, twice a day while a case is moving, alerts, up to 10 family cases) is coming soon for ${formatUsd(PRICES.premium.yearly)} a year.`
+              : `${PLANS_PENDING} Premium will be ${formatUsd(PRICES.premium.yearly)} a year.`}
           </p>
         )
       ) : plan === "FREE" || trialActive ? (

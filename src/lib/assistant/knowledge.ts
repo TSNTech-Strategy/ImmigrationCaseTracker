@@ -1,4 +1,5 @@
 import { CIVICS_LINKS, civicsTest, CURRENT } from "@/lib/civics";
+import { isUscisLive, PENDING_STATEMENT } from "@/lib/launch";
 import { FIRM_PLANS, formatUsd, PLAN_LIMITS, PREMIUM_TRIAL_DAYS, PRICES } from "@/lib/plans";
 import { RESOURCES } from "@/lib/resources";
 import { SITE } from "@/lib/site";
@@ -25,7 +26,9 @@ function casepingo(): string {
     "## CasePingo",
     `CasePingo (${SITE_URL}, and apps for iPhone and Android) tracks USCIS cases. ${SITE.disclaimer}`,
     "- Add a case with its 13-character USCIS receipt number (3 letters and 10 digits, for example IOE0123456789; common prefixes are IOE, EAC, WAC, LIN, SRC, NBC, MSC and YSC). It's printed on the receipt notice (Form I-797C), near the top left. In the app you can also scan the notice with the camera; the photo is read on the phone and isn't uploaded.",
-    "- CasePingo gets the status from USCIS's official case status service, saves every change in a timeline next to the history USCIS reports, and explains each status in plain English and Spanish.",
+    isUscisLive()
+      ? "- CasePingo gets the status from USCIS's official case status service, saves every change in a timeline next to the history USCIS reports, and explains each status in plain English and Spanish."
+      : `- ${PENDING_STATEMENT} Until then CasePingo uses USCIS's test system, which only knows USCIS's sample receipts, so real cases can't be checked yet; never say CasePingo is checking someone's real case live. It saves every change it sees in a timeline and explains each status in plain English and Spanish.`,
     "- The official place to check a case is USCIS Case Status Online: https://egov.uscis.gov/ . A USCIS online account (https://my.uscis.gov/) can show more, such as notices, for cases filed online or linked to the account.",
     `- Free plan: ${free.maxCases} case, checked only when the person taps Check now (up to ${free.manualChecksPerDay} times a day); no automatic checks or alerts; ${free.assistantPerDay} assistant questions a day.`,
     `- Premium (${formatUsd(PRICES.premium.monthly)} a month or ${formatUsd(PRICES.premium.yearly)} a year): up to ${premium.maxCases} cases, checked automatically every day (about twice a day while a case is moving, less often during long quiet waits), with email and phone alerts when a status changes; ${premium.assistantPerDay} assistant questions a day. New accounts get ${PREMIUM_TRIAL_DAYS} days of Premium free. Plans are managed on the website (Settings, Plan).`,
