@@ -46,6 +46,7 @@ const REFRESH_STATUS: Record<RefreshResult["status"], number> = {
   no_consent: 409,
   paused: 409,
   not_found: 404,
+  queued: 202,
 };
 
 const profilePatch = z
@@ -246,7 +247,7 @@ export function createMobileApi({
     if (p.data.statementVersion && p.data.statementVersion !== CONSENT_STATEMENT_VERSION) {
       return err(409, "consent_outdated", "The consent wording has changed. Please review it again.", "consent");
     }
-    const r = await cases.addCase(userId, { receipt: p.data.receipt, nickname: p.data.nickname ?? null, basis: p.data.basis });
+    const r = await cases.addCase(userId, { receipt: p.data.receipt, nickname: p.data.nickname ?? null, basis: p.data.basis, channel: "mobile" });
     if (!r.ok) {
       if (r.error === "invalid_receipt") return err(400, "invalid_receipt", r.message, "receipt");
       if (r.error === "duplicate") return err(409, "duplicate", r.message, "receipt");

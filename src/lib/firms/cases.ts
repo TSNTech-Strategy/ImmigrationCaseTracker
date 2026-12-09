@@ -1,4 +1,5 @@
 import type { FirmRole, Prisma, PrismaClient, TrackedCase } from "@prisma/client";
+import { addLimits, addsToday, instantCheckAllowed, recordAddition } from "@/lib/cases/quota";
 import { isValidReceiptNumber, normalizeReceiptNumber } from "@/lib/receipt";
 import { caseViewSelect, type CaseService, type RefreshResult } from "@/lib/cases/service";
 import { InvalidReceiptError, protectReceipt, receiptDigestOf } from "@/lib/cases/receipt-store";
@@ -380,6 +381,10 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
     if ((await db.trackedCase.count({ where: { firmId: ctx.firm.id } })) >= ctx.firm.caseLimit) {
       return fail(`Your firm's plan includes up to ${ctx.firm.caseLimit} cases.`);
     }
+    // Daily add limit (imports included); removing a case doesn't give the add back.
+    if ((await addsToday(db, `f:${ctx.firm.id}`, t)) >= addLimits().firmAddsPerDay) {
+      return fail("Your firm has added the most cases allowed for one day. You can add more tomorrow.");
+    }
     const members = await activeMemberIds(ctx.firm.id);
     if (input.assigneeId && !members.has(input.assigneeId)) return fail("Choose someone on your team.", "assigneeId");
     // Who it's for: the person chosen, else the firm's default, else whoever adds it.
@@ -422,13 +427,17 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
             metadata: { basis: input.basis, clientId: client.id },
           },
         });
+        await recordAddition(tx, `f:${ctx.firm.id}`, c.receiptDigest, "firm", t);
         return c;
       });
     } catch (err) {
       if ((err as { code?: string }).code === "P2002") return fail("Your firm is already tracking this receipt number.", "receipt");
       throw err;
     }
-    const check = await cases.runCheck(created, "INITIAL");
+    // Right away, unless the firm used today's instant lookups or this receipt was just looked up.
+    const check: RefreshResult = (await instantCheckAllowed(db, created, t))
+      ? await cases.runCheck(created, "INITIAL")
+      : { status: "queued", message: "Added. We'll check it with USCIS shortly." };
     return { ok: true, caseId: created.id, check };
   }
 

@@ -50,6 +50,13 @@ describe.skipIf(!url)("admin service", () => {
         { caseId: c.id, trigger: "MANUAL", uscisEnv: "sandbox", httpStatus: 503, outcome: "server", durationMs: 5, attemptedAt: new Date(clock.getTime() - 30_000) },
       ],
     });
+    // Usage today comes from the USCIS call ledger (every HTTP call, kept when cases are removed).
+    await db.uscisCall.createMany({
+      data: [
+        { env: "sandbox", kind: "case_status", trigger: "SCHEDULED", httpStatus: 200, outcome: "ok", caseId: c.id, at: new Date(clock.getTime() - 60_000) },
+        { env: "sandbox", kind: "case_status", trigger: "MANUAL", httpStatus: 503, outcome: "server", caseId: c.id, at: new Date(clock.getTime() - 30_000) },
+      ],
+    });
     const ev = await db.caseStatusEvent.create({ data: { caseId: c.id, fingerprint: "f", firstObservedAt: clock } });
     await db.notificationDelivery.create({ data: { eventId: ev.id, userId: id, channel: "EMAIL", idempotencyKey: `${ev.id}:x`, status: "FAILED", error: "SMTP down", createdAt: clock } });
 

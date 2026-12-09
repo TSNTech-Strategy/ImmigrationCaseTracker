@@ -33,8 +33,12 @@ describe.skipIf(!url)("case service", () => {
     createCaseService({ db, uscis: uscis(mode), now: () => clock, env, log: (e) => logs.push(e) });
   const minutes = (n: number) => (clock = new Date(clock.getTime() + n * 60_000));
 
+  // The USCIS call ledger is permanent by design; clear this file's simulated dates so earlier
+  // runs on the same dates don't count against today's budget.
+  const clearLedger = () => db.uscisCall.deleteMany({ where: { at: { gte: new Date("2040-11-01T00:00:00Z"), lt: new Date("2041-06-01T00:00:00Z") } } });
   beforeAll(async () => {
     process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 5).toString("base64");
+    await clearLedger();
     alice = (await db.user.create({ data: { id: randomUUID(), email: `alice-${randomUUID()}@test.dev` } })).id;
     bob = (await db.user.create({ data: { id: randomUUID(), email: `bob-${randomUUID()}@test.dev` } })).id;
   });
@@ -47,6 +51,7 @@ describe.skipIf(!url)("case service", () => {
     await db.trackedCase.deleteMany({ where: { ownerUserId: { in: [alice, bob] } } });
   });
   afterAll(async () => {
+    await clearLedger();
     await db.auditLog.deleteMany({ where: { actorUserId: { in: [alice, bob] } } });
     await db.user.deleteMany({ where: { id: { in: [alice, bob] } } });
     await db.$disconnect();

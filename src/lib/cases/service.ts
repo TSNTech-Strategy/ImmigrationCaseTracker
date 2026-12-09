@@ -12,7 +12,6 @@ import {
   MANUAL_REFRESHES_PER_FIRM_PER_DAY,
   MANUAL_REFRESHES_PER_USER_PER_DAY,
   nextCheckAfterFailure,
-  startOfUtcDay,
   uscisDailyBudget,
   uscisErrorText,
 } from "./policy";
@@ -23,6 +22,22 @@ import { nextCheckDelayMs } from "./cadence";
 import { firmChecksAllowed } from "@/lib/billing/entitlements";
 import { createTrialService } from "@/lib/billing/trial";
 import { caseTagsSelect } from "./tags";
+import {
+  accountKeyOf,
+  addLimits,
+  startOfQuotaDay,
+  addsToday,
+  blockedOnThisDeployment,
+  instantCheckAllowed,
+  PAUSED_MESSAGE,
+  PREVIEW_MESSAGE,
+  recordAddition,
+  reserveCall,
+  settleCall,
+  uscisCallsEnabled,
+  type CallMeta,
+  type HttpCall,
+} from "./quota";
 
 /**
  * Everything a signed-in individual can do with their own cases.
@@ -34,7 +49,7 @@ import { caseTagsSelect } from "./tags";
 
 export type UscisPort = {
   mode: "mock" | "sandbox" | "production";
-  getCaseStatus(receipt: string): Promise<CaseStatusResult>;
+  getCaseStatus(receipt: string, opts?: { onCall?: (call: HttpCall) => void }): Promise<CaseStatusResult>;
 };
 
 export type CaseServiceDeps = {
@@ -46,17 +61,30 @@ export type CaseServiceDeps = {
   log?: (entry: Record<string, unknown>) => void;
 };
 
-export type AddCaseInput = { receipt: string; nickname?: string | null; basis: Extract<ConsentBasis, "SELF" | "AUTHORIZED_BY_APPLICANT"> };
+export type AddCaseInput = {
+  receipt: string;
+  nickname?: string | null;
+  basis: Extract<ConsentBasis, "SELF" | "AUTHORIZED_BY_APPLICANT">;
+  /** Where the case was added (for the add log). */
+  channel?: "web" | "mobile";
+};
 
 export type AddCaseResult =
   | { ok: true; caseId: string; check: RefreshResult }
   | { ok: false; error: "invalid_receipt" | "duplicate" | "limit"; message: string };
 
+/** A write failed because the case was deleted meanwhile (record gone, or its foreign key). */
+function caseGone(err: unknown): null {
+  const code = (err as { code?: string }).code;
+  if (code === "P2025" || code === "P2003") return null;
+  throw err;
+}
+
 export type RefreshResult =
   /** eventId: the CaseStatusEvent recording the change, when changed. */
   | { status: "updated"; changed: boolean; eventId?: string; message: string }
   | { status: "failed"; message: string }
-  | { status: "cooldown" | "limit" | "budget" | "no_consent" | "paused" | "not_found"; message: string };
+  | { status: "cooldown" | "limit" | "budget" | "no_consent" | "paused" | "not_found" | "queued"; message: string };
 
 /** The case fields safe to show in the UI (no ciphertext or digests). */
 export const caseViewSelect = {
@@ -114,6 +142,7 @@ export function createCaseService({
   }
 
   async function addCase(userId: string, input: AddCaseInput): Promise<AddCaseResult> {
+    const source = input.channel ?? "web";
     let protectedReceipt;
     try {
       protectedReceipt = protectReceipt(input.receipt);
@@ -132,6 +161,10 @@ export function createCaseService({
     await createTrialService({ db, now }).guardReceiptDuringTrial(userId, input.receipt);
     const owner = await db.user.findUnique({ where: { id: userId }, select: { plan: true } });
     const plan = owner?.plan ?? "FREE";
+    // Daily add limit: removing a case doesn't give the add back, so add/remove can't be looped.
+    if ((await addsToday(db, `u:${userId}`, now())) >= addLimits(env).personalAddsPerDay) {
+      return { ok: false, error: "limit", message: "You've added the most cases allowed for one day. You can add more tomorrow." };
+    }
     const limit = PLAN_LIMITS[plan].maxCases;
     if ((await db.trackedCase.count({ where: { ownerUserId: userId } })) >= limit) {
       return {
@@ -167,6 +200,7 @@ export function createCaseService({
         await tx.auditLog.create({
           data: { actorUserId: userId, action: "case.created", targetType: "TrackedCase", targetId: c.id, metadata: { basis: input.basis } },
         });
+        await recordAddition(tx, `u:${userId}`, c.receiptDigest, source, now());
         return c;
       });
     } catch (err) {
@@ -177,8 +211,20 @@ export function createCaseService({
       throw err;
     }
 
-    const check = await runCheck(created, "INITIAL");
+    const check = await initialCheck(created, plan === "PREMIUM");
     return { ok: true, caseId: created.id, check };
+  }
+
+  /**
+   * The first check of a new case: right away, unless the account has used today's instant
+   * lookups or someone looked up this receipt minutes ago. Then it waits for a scheduled check.
+   */
+  async function initialCheck(c: TrackedCase, autoChecked: boolean): Promise<RefreshResult> {
+    if (await instantCheckAllowed(db, c, now(), env)) return runCheck(c, "INITIAL");
+    return {
+      status: "queued",
+      message: autoChecked ? "Added. We'll check it with USCIS shortly." : "Added. You can check it with USCIS in a few minutes.",
+    };
   }
 
   async function removeCase(userId: string, caseId: string): Promise<boolean> {
@@ -196,7 +242,7 @@ export function createCaseService({
   async function refreshCase(userId: string, caseId: string): Promise<RefreshResult> {
     const plan = (await db.user.findUnique({ where: { id: userId }, select: { plan: true } }))?.plan ?? "FREE";
     const perDay = Math.min(PLAN_LIMITS[plan].manualChecksPerDay, MANUAL_REFRESHES_PER_USER_PER_DAY);
-    const r = await refreshScoped({ id: caseId, ownerUserId: userId }, { ownerUserId: userId }, perDay);
+    const r = await refreshScoped({ id: caseId, ownerUserId: userId }, perDay);
     if (r.status === "limit" && plan === "FREE") {
       return {
         status: "limit",
@@ -208,12 +254,11 @@ export function createCaseService({
 
   /** "Refresh now" on a firm case. The caller has already checked firm membership. */
   async function refreshFirmCase(firmId: string, caseId: string): Promise<RefreshResult> {
-    return refreshScoped({ id: caseId, firmId }, { firmId }, MANUAL_REFRESHES_PER_FIRM_PER_DAY);
+    return refreshScoped({ id: caseId, firmId }, MANUAL_REFRESHES_PER_FIRM_PER_DAY);
   }
 
   async function refreshScoped(
     where: Prisma.TrackedCaseWhereInput,
-    quotaScope: Prisma.TrackedCaseWhereInput,
     perDay: number,
   ): Promise<RefreshResult> {
     const c = await db.trackedCase.findFirst({ where });
@@ -229,8 +274,9 @@ export function createCaseService({
       return { status: "cooldown", message: `This case was checked recently. You can refresh again in ${formatWait(wait)}.` };
     }
 
-    const manualToday = await db.caseCheckRun.count({
-      where: { trigger: "MANUAL", attemptedAt: { gte: startOfUtcDay(t) }, case: quotaScope },
+    // Counted from the call ledger, which removing a case doesn't erase.
+    const manualToday = await db.uscisCall.count({
+      where: { trigger: "MANUAL", kind: "case_status", accountKey: accountKeyOf(c), at: { gte: startOfQuotaDay(t) } },
     });
     if (manualToday >= perDay) {
       return { status: "limit", message: "You've reached today's limit for manual refreshes. Cases are still checked automatically." };
@@ -262,32 +308,42 @@ export function createCaseService({
       }
     }
 
+    // Kill switch, and never from a preview deployment (it shares the production database).
+    if (!uscisCallsEnabled(env)) return { status: "paused", message: PAUSED_MESSAGE };
+    if (blockedOnThisDeployment(env)) return { status: "paused", message: PREVIEW_MESSAGE };
+
     // DEMO 2: before calling USCIS: active consent, daily USCIS budget, sandbox sends only sample receipts.
     const consent = await db.caseConsent.findFirst({ where: { caseId: c.id, withdrawnAt: null }, select: { id: true } });
     if (!consent) return { status: "no_consent", message: "This case has no active consent, so it isn't checked." };
 
-    const usedToday = await db.caseCheckRun.count({
-      where: { attemptedAt: { gte: startOfUtcDay(t) }, httpStatus: { not: null } },
-    });
-    if (usedToday >= uscisDailyBudget(env)) {
-      await db.trackedCase.update({ where: { id: c.id }, data: { nextCheckAt: new Date(t.getTime() + 60 * 60 * 1000) } });
-      return { status: "budget", message: "We've paused checks for today to stay within USCIS limits. We'll try again soon." };
-    }
-
     const receipt = revealReceipt(c);
 
-    // Sandbox may only ever see USCIS's published sample receipts.
+    // Sandbox may only ever see USCIS's published sample receipts (no call is made).
     if (uscis.mode === "sandbox" && !isSandboxReceipt(receipt, env)) {
       await recordFailure(c, trigger, t, "sandbox_only", null, 0);
       return { status: "failed", message: checkFailureMessage("sandbox_only") };
     }
 
+    // Reserve a slot in today's USCIS budget (atomic across servers; counted in the call ledger).
+    const meta: CallMeta = { env: uscis.mode, trigger, caseId: c.id, accountKey: accountKeyOf(c), receiptDigest: c.receiptDigest };
+    const reservation = await reserveCall(db, t, uscisDailyBudget(env), meta);
+    if (!reservation) {
+      await db.trackedCase.updateMany({ where: { id: c.id }, data: { nextCheckAt: new Date(t.getTime() + 60 * 60 * 1000) } });
+      return { status: "budget", message: "We've paused checks for today to stay within USCIS limits. We'll try again soon." };
+    }
+    const calls: HttpCall[] = [];
+    const onCall = (call: HttpCall) => void calls.push(call);
+
     // DEMO 9a: success. Saved with the receipt removed from USCIS's text; check run recorded.
     const started = Date.now();
     try {
-      const result = await uscis.getCaseStatus(receipt);
+      const result = await uscis.getCaseStatus(receipt, { onCall });
+      await settleCall(db, reservation, calls, "ok", meta, t);
       // USCIS text can contain the full receipt number — never store it.
-      const { changed, eventId } = await applySnapshot(c, redactSnapshot(result.snapshot, receipt), t, result.httpStatus);
+      const snap = await applySnapshot(c, redactSnapshot(result.snapshot, receipt), t, result.httpStatus).catch(caseGone);
+      // Removed while USCIS was answering: nothing to save, nothing to retry.
+      if (!snap) return { status: "not_found", message: "Case not found." };
+      const { changed, eventId } = snap;
       await db.caseCheckRun.create({
         data: {
           caseId: c.id,
@@ -309,10 +365,14 @@ export function createCaseService({
     // DEMO 9b: failure. USCIS's message (receipt masked) saved, logged as uscis.check_failed, shown to the user.
     } catch (err) {
       const e = err instanceof UscisError ? err : new UscisError("network", "unexpected error");
+      await settleCall(db, reservation, calls, e.kind, meta, t);
       // USCIS can echo the receipt number back in its message — mask it before storing or logging.
       const detail = e.details.find((d) => d.message) ?? e.details[0];
       const uscisMessage = redactReceiptInText(detail?.message ?? null, receipt);
-      await recordFailure(c, trigger, t, e.kind, e.httpStatus, Date.now() - started, detail, uscisMessage);
+      const recorded = await recordFailure(c, trigger, t, e.kind, e.httpStatus, Date.now() - started, detail, uscisMessage)
+        .then(() => true)
+        .catch(caseGone);
+      if (!recorded) return { status: "not_found", message: "Case not found." };
       log({
         event: "uscis.check_failed",
         uscisEnv: uscis.mode,

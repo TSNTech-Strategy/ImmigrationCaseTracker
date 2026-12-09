@@ -1098,3 +1098,42 @@ enum ClientUpdateState {
   SKIPPED
   FAILED
 }
+
+/// Every HTTP call made to USCIS (token and case status), counted against the daily quota.
+/// Not linked to the case on purpose: removing a case must not erase calls already made, or the
+/// quota could be reset by deleting and re-adding cases. Pruned after 90 days (retention job).
+model UscisCall {
+  id            String   @id @default(cuid())
+  at            DateTime @default(now())
+  /// mock | sandbox | production
+  env           String
+  /// case_status (one per check) | retry (more case-status calls in the same check) | token
+  kind          String
+  /// INITIAL | MANUAL | SCHEDULED
+  trigger       String?
+  httpStatus    Int?
+  /// pending until the call returns, then ok or the error kind
+  outcome       String   @default("pending")
+  caseId        String?
+  /// "u:<userId>" or "f:<firmId>"
+  accountKey    String?
+  receiptDigest String?
+
+  @@index([at])
+  @@index([receiptDigest, at])
+  @@index([accountKey, at])
+}
+
+/// One row each time a case is added (web, app, firm, import). Kept when the case is removed, so
+/// the daily add limit can't be dodged by removing and re-adding. Pruned after 90 days.
+model CaseAddition {
+  id            String   @id @default(cuid())
+  at            DateTime @default(now())
+  accountKey    String
+  receiptDigest String
+  /// web | mobile | firm | import
+  source        String
+
+  @@index([accountKey, at])
+  @@index([receiptDigest, at])
+}

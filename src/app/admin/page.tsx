@@ -75,7 +75,7 @@ export default async function AdminPage() {
           </p>
         )}
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Tile label="USCIS calls today (UTC)" value={`${o.uscis.usedToday} / ${o.uscis.budget}`} note={`${usedPct}% of the daily budget`} tone={usedPct >= 90 ? "bad" : undefined} />
+          <Tile label="USCIS calls today (Eastern day)" value={`${o.uscis.usedToday} / ${o.uscis.budget}`} note={`${usedPct}% of the daily budget`} tone={usedPct >= 90 ? "bad" : undefined} />
           <Tile label="Last successful check" value={ago(o.uscis.lastOkAt, now)} />
           <Tile label="Last scheduled check" value={ago(o.uscis.lastScheduledAt, now)} tone={schedulerQuiet ? "bad" : "ok"} />
           <Tile label="Cases overdue > 1 h" value={String(o.uscis.overdue)} tone={o.uscis.overdue > 0 ? "bad" : "ok"} />
