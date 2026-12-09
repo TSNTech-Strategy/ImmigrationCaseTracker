@@ -1,5 +1,6 @@
 /** Case insights through the app API against a real Postgres (TEST_DATABASE_URL; skipped otherwise). */
 import { randomUUID } from "node:crypto";
+import { setInsightsOptIn } from "@/lib/insights-consent";
 import { afterAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { createCaseService, type UscisPort } from "@/lib/cases/service";
@@ -16,15 +17,19 @@ describe.skipIf(!url)("app API: case insights", () => {
   const users: string[] = [];
   const firms: string[] = [];
   const body = (r: { body: unknown }) => r.body as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const mkUser = async () => {
+  // Case Insights counts only people who opted in (off by default), and only their own cases.
+  const mkUser = async (optIn = true) => {
     const id = randomUUID();
-    await db.user.create({ data: { id, email: `ins-${id}@test.dev`, name: "Insights", plan: "PREMIUM" } });
+    await db.user.create({ data: { id, email: `ins-${id}@test.dev`, name: "Insights", plan: "PREMIUM", insightsOptIn: optIn } });
     users.push(id);
     return id;
   };
   const history = (rows: [string, string][]) => rows.map(([d, t]) => ({ date: { raw: d, local: `${d}T00:00:00` }, textEn: t, textEs: null }));
   /** A case with USCIS data set directly (as if checked): received, fingerprints, then the given next status. */
-  const mkCase = async (owner: { ownerUserId: string } | { firmId: string }, o: { digest?: string; source: string | null; next?: string; i: number }) => {
+  const mkCase = async (
+    owner: { ownerUserId: string } | { firmId: string },
+    o: { digest?: string; source: string | null; next?: string; i: number; basis?: "SELF" | "AUTHORIZED_BY_APPLICANT" },
+  ) => {
     const rows: [string, string][] = [
       ["2026-01-01", "Case Was Received"],
       ["2026-01-21", "Fingerprints Were Taken"],
@@ -42,6 +47,7 @@ describe.skipIf(!url)("app API: case insights", () => {
         uscisModifiedRaw: rows.at(-1)![0],
         statusSource: o.source,
         lastCheckedAt: new Date(`2026-11-0${1 + (o.i % 5)}T00:00:00Z`),
+        ...("ownerUserId" in owner ? { consents: { create: { basis: o.basis ?? "SELF", source: "WEB", statementVersion: "t" } } } : {}),
       },
     });
     return c.id;
@@ -89,5 +95,25 @@ describe.skipIf(!url)("app API: case insights", () => {
     // Under a different connection (simulated data) the real cases don't count.
     const mockApi = createMobileApi({ db, cases, now, insights: createInsightsService({ db, mode: "mock", now }) });
     expect(body(await mockApi.caseInsights(viewer, mine)).insights).toMatchObject({ poolSize: null, next: null });
+  });
+
+  it("pools only people who opted in, only their own cases, and drops them as soon as they opt out", async () => {
+    const svc = createInsightsService({ db, mode: "insights-optin" as never, now, ttlMs: 0 });
+    const optedIn: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const u = await mkUser(true);
+      optedIn.push(u);
+      await mkCase({ ownerUserId: u }, { source: "insights-optin", next: "Interview Was Scheduled", i });
+    }
+    const notOpted = await mkUser(false);
+    await mkCase({ ownerUserId: notOpted }, { source: "insights-optin", next: "Interview Was Scheduled", i: 7 });
+    // A case tracked for someone else (family member, client) never counts, even when opted in.
+    await mkCase({ ownerUserId: optedIn[0]! }, { source: "insights-optin", next: "Interview Was Scheduled", i: 8, basis: "AUTHORIZED_BY_APPLICANT" });
+    expect(await svc.poolFor("I-485")).toHaveLength(3);
+    await setInsightsOptIn(db, optedIn[1]!, false, "web");
+    expect(await svc.poolFor("I-485")).toHaveLength(2);
+    // The case itself stays in the account.
+    expect(await db.trackedCase.count({ where: { ownerUserId: optedIn[1]! } })).toBe(1);
+    expect(await db.auditLog.findFirst({ where: { actorUserId: optedIn[1]!, action: "insights.opted_out" } })).toBeTruthy();
   });
 });

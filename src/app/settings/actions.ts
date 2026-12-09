@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/components/form";
 import { prisma } from "@/lib/db";
+import { setInsightsOptIn } from "@/lib/insights-consent";
 import { performAccountDeletion } from "@/lib/auth/delete-account";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -44,6 +45,16 @@ export async function updateAlertsAction(_prev: FormState, formData: FormData): 
   });
   refresh();
   return { success: emailOnChange ? "We'll email you when a case status changes." : "Email alerts are off." };
+}
+
+/** Case Insights opt-in: off by default, recorded with its wording version, can be turned off any time. */
+export async function updateInsightsAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await getCurrentUser();
+  if (!user) return NOT_SIGNED_IN;
+  const on = formData.get("insightsOptIn") === "on";
+  await setInsightsOptIn(prisma, user.id, on, "web");
+  refresh();
+  return { success: on ? "Thank you. Your own cases now count toward Case Insights." : "Your cases no longer count toward Case Insights. They'll leave the totals within minutes." };
 }
 
 export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {

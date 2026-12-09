@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { INSIGHTS_OPT_IN_TEXT, setInsightsOptIn } from "@/lib/insights-consent";
 import { isUscisLive } from "@/lib/launch";
 import { z } from "zod";
 import type { CaseService, RefreshResult } from "@/lib/cases/service";
@@ -56,6 +57,7 @@ const profilePatch = z
     locale: z.enum(["en", "es"]).optional(),
     emailOnChange: z.boolean().optional(),
     pushOnChange: z.boolean().optional(),
+    insightsOptIn: z.boolean().optional(),
   })
   .strict();
 
@@ -96,7 +98,7 @@ export function createMobileApi({
   async function me(userId: string): Promise<ApiResult> {
     const u = await db.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true, locale: true, plan: true, mfaEnrolledAt: true, trialEndsAt: true, notificationPreference: true, legalAcceptedVersion: true },
+      select: { id: true, email: true, name: true, locale: true, plan: true, mfaEnrolledAt: true, trialEndsAt: true, notificationPreference: true, legalAcceptedVersion: true, insightsOptIn: true },
     });
     if (!u) return err(404, "not_found", "Account not found.");
     const [caseCount, paused] = await Promise.all([
@@ -110,6 +112,8 @@ export function createMobileApi({
       locale: u.locale,
       // False while USCIS production access is pending: the app shows the test-system notice.
       uscisLive: isUscisLive(),
+      // Case Insights opt-in (off by default) and its wording, shown next to the switch.
+      insights: { optedIn: u.insightsOptIn, text: INSIGHTS_OPT_IN_TEXT[u.locale === "es" ? "es" : "en"] },
       twoFactor: Boolean(u.mfaEnrolledAt),
       plan: {
         id: u.plan,
@@ -140,7 +144,8 @@ export function createMobileApi({
   async function updateMe(userId: string, input: unknown): Promise<ApiResult> {
     const p = profilePatch.safeParse(input);
     if (!p.success) return err(400, "invalid", "Check the values you sent.", String(p.error.issues[0]?.path[0] ?? ""));
-    const { name, locale, emailOnChange, pushOnChange } = p.data;
+    const { name, locale, emailOnChange, pushOnChange, insightsOptIn } = p.data;
+    if (insightsOptIn !== undefined) await setInsightsOptIn(db, userId, insightsOptIn, "mobile");
     if (name !== undefined || locale !== undefined) {
       await db.user.update({ where: { id: userId }, data: { ...(name !== undefined ? { name } : {}), ...(locale ? { locale } : {}) } });
     }

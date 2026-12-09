@@ -203,7 +203,7 @@ describe.skipIf(!url)("mobile API", () => {
     title = "Case Was Received";
     const caseId = body(await add(u, "IOE0000000001", { nickname: "Mi I-485" })).caseId as string;
     title = "Case Was Approved";
-    clock = new Date(clock.getTime() + 13 * 3600_000);
+    clock = new Date(clock.getTime() + 14 * 3600_000);
     const res = await cases.runCheck(await db.trackedCase.findUniqueOrThrow({ where: { id: caseId } }), "SCHEDULED");
     if (res.status !== "updated" || !res.eventId) throw new Error("no change");
 

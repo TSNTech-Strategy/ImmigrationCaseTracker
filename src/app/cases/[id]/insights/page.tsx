@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CaseInsights } from "@/components/case-insights";
@@ -35,6 +36,7 @@ export default async function CaseInsightsPage({ params, searchParams }: PagePro
   };
   const data = await insightsService().forCase(c, user.id);
   const es = user.locale === "es";
+  const optedIn = (await prisma.user.findUnique({ where: { id: user.id }, select: { insightsOptIn: true } }))?.insightsOptIn ?? false;
   return (
     <>
       <Link href={`/cases/${c.id}`} className="text-sm underline underline-offset-2">
@@ -45,6 +47,18 @@ export default async function CaseInsightsPage({ params, searchParams }: PagePro
         <p className="font-mono text-sm text-[var(--muted)]">{[c.formType, c.receiptMasked].filter(Boolean).join(" · ")}</p>
       </div>
       <CaseInsights data={data} es={es} window={win} kind={kind} office={officeCode} href={href} />
+      <p className="text-sm text-[var(--muted)]">
+        {optedIn
+          ? es
+            ? "Sus propios casos cuentan para estos totales anónimos. Puede desactivarlo en Configuración."
+            : "Your own cases count toward these anonymous totals. You can turn this off in Settings."
+          : es
+            ? "Estos totales vienen solo de personas que eligieron participar. Sus casos no cuentan salvo que lo active en Configuración."
+            : "These totals come only from people who chose to take part. Your cases don't count unless you turn it on in Settings."}{" "}
+        <Link href="/settings#insights-h" className="underline underline-offset-2">
+          {es ? "Configuración" : "Settings"}
+        </Link>
+      </p>
     </>
   );
 }

@@ -59,6 +59,11 @@ model User {
   /// SITE.legalVersion of the Terms and Privacy Policy the user last accepted
   /// (at sign-up, or on the accept page after a change).
   legalAcceptedVersion String?
+  /// Case Insights: this person agreed to let their own cases count toward anonymous totals shown
+  /// to other CasePingo users, law firms included. Off by default; can be withdrawn any time.
+  insightsOptIn        Boolean   @default(false)
+  insightsOptInAt      DateTime?
+  insightsOptInVersion String?
   legalAcceptedAt      DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt

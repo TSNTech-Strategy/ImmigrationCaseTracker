@@ -88,10 +88,13 @@ export default function Privacy() {
         <li>To check the status of cases you&apos;re authorized to track, and show you the results.</li>
         <li>To notify you about status changes, if you turn alerts on.</li>
         <li>
-          To show Case insights: anonymous totals combined from many personal cases, such as how long cases like yours took at an
-          office or which status usually comes next. Insights never show one person&apos;s case, a receipt number, a name or a
-          nickname. A number appears only when at least {MIN_GROUP} cases are behind it, each case counts once, and law-firm cases
-          are never included. Removing a case takes it out of the totals.
+          To show Case insights, <strong>only if you turn it on</strong> (Settings, Case Insights; it&apos;s off unless you choose it):
+          anonymous totals combined from the own cases of people who opted in, such as how long cases like yours took at an office or
+          which status usually comes next. These totals are shown to other CasePingo users, including law firms using CasePingo Pro.
+          They never show one person&apos;s case, a receipt number, a name or a nickname. A number appears only when at least {MIN_GROUP}{" "}
+          cases are behind it and each case counts once. Cases you track for someone else, and law-firm cases, are never included.
+          You can turn it off at any time in Settings without removing your cases; they leave the totals at the next update, within
+          minutes. Everyone can see the totals whether or not they contribute.
         </li>
         {FEATURES.assistant && <li>To answer the questions you ask the assistant.</li>}
         <li>To secure accounts, prevent abuse, and meet legal obligations.</li>
@@ -148,9 +151,9 @@ export default function Privacy() {
           name the person lowers this risk.
         </li>
         <li>
-          <strong>Case insights.</strong> Your personal cases count toward anonymous totals that help everyone see typical timelines.
-          The benefit is better information for all users. The limit is that totals are never shown for fewer than {MIN_GROUP} cases,
-          so no one can be singled out. To leave the totals, remove the case.
+          <strong>Case insights.</strong> If you turn it on, your own cases count toward anonymous totals that help everyone see typical
+          timelines. The benefit is better information for all users. The limits: it&apos;s off unless you choose it, totals are never
+          shown for fewer than {MIN_GROUP} cases, so no one can be singled out, and you can turn it off at any time in Settings.
         </li>
         <li>
           <strong>Sharing a case with others.</strong> Information about an immigration case can also concern family members on the

@@ -375,7 +375,11 @@ export function createInsightsService({ db, mode, now = () => new Date(), ttlMs 
     const variants = [...new Set([form, form.replace("-", "")])];
     const rows = await db.trackedCase.findMany({
       where: {
+        // Only people who opted in, and only their own cases (consent basis "my own case"):
+        // USCIS requires active consent for any use beyond the person's own status checks.
         ownerUserId: { not: null },
+        ownerUser: { insightsOptIn: true },
+        consents: { some: { withdrawnAt: null, basis: "SELF" } },
         statusSource: mode,
         statusTitleEn: { not: null },
         OR: variants.map((v) => ({ formType: { equals: v, mode: "insensitive" as const } })),
