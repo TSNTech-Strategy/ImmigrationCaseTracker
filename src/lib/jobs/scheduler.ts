@@ -1,4 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
+import { callsToday, startOfQuotaDay } from "@/lib/cases/quota";
+import { sandboxClosedNow } from "@/lib/uscis/sandbox-hours";
 import type { CaseService } from "@/lib/cases/service";
 import { firmChecksAllowedWhere } from "@/lib/billing/entitlements";
 
@@ -72,8 +74,9 @@ export const SCHEDULED_SHARE = 0.8;
  * keeps a burst of due cases in the morning from using the whole day's quota.
  */
 export async function scheduledAllowance(db: PrismaClient, now: Date, { budget, isOpen = () => true }: { budget: number; isOpen?: (at: Date) => boolean }): Promise<number> {
-  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const used = await db.caseCheckRun.count({ where: { attemptedAt: { gte: dayStart }, httpStatus: { not: null } } });
+  // The USCIS day (midnight Eastern) and every real call so far, from the call ledger.
+  const dayStart = startOfQuotaDay(now);
+  const used = await callsToday(db, now);
   const remaining = Math.floor(budget * SCHEDULED_SHARE) - used;
   if (remaining <= 0) return 0;
   const tickMs = SCHEDULER_TICK_MINUTES * 60 * 1000;
@@ -96,13 +99,16 @@ export async function uscisLooksDown(db: PrismaClient, now: Date): Promise<boole
   return failures >= OUTAGE_MIN_FAILURES && successes === 0;
 }
 
+/** While a scheduled check runs, the case is held this long; the check then sets the real next time. */
+const CLAIM_MS = 15 * 60 * 1000;
+
 /** Slot id so a case is dispatched at most once per tick even if a tick re-runs. */
 export function tickSlot(now: Date): number {
   return Math.floor(now.getTime() / (SCHEDULER_TICK_MINUTES * 60 * 1000));
 }
 
 export type ScheduledCheckOutcome =
-  | { checked: false; reason: "missing" | "not_due" }
+  | { checked: false; reason: "missing" | "not_due" | "waiting" }
   | { checked: true; status: string; changed: boolean; eventId?: string };
 
 /**
@@ -118,6 +124,14 @@ export async function runScheduledCheck(
   const c = await db.trackedCase.findUnique({ where: { id: caseId } });
   if (!c) return { checked: false, reason: "missing" };
   if (c.nextCheckAt && c.nextCheckAt > now) return { checked: false, reason: "not_due" };
+  // A queued check still respects the test system's hours and the circuit breaker: it waits.
+  if (sandboxClosedNow(now) || (await uscisLooksDown(db, now))) return { checked: false, reason: "waiting" };
+  // Claim the check atomically, so two copies of the same event never both call USCIS.
+  const claimed = await db.trackedCase.updateMany({
+    where: { id: c.id, OR: [{ nextCheckAt: null }, { nextCheckAt: { lte: now } }] },
+    data: { nextCheckAt: new Date(now.getTime() + CLAIM_MS) },
+  });
+  if (claimed.count === 0) return { checked: false, reason: "not_due" };
   const r = await service.runCheck(c, "SCHEDULED");
   return {
     checked: true,

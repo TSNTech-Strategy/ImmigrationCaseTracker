@@ -3,17 +3,20 @@ import type { UscisErrorKind } from "@/lib/uscis/errors";
 // Limits that keep us polite to USCIS and well inside its quotas
 // (sandbox: 1,000 requests/day, 5 TPS; production: 400,000/day, 10 TPS).
 
-const intEnv = (name: string, fallback: number, env: Record<string, string | undefined> = process.env) => {
-  const n = Number(env[name]);
-  return Number.isInteger(n) && n > 0 ? n : fallback;
-};
-
 export const MANUAL_REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
 export const MANUAL_REFRESHES_PER_USER_PER_DAY = 30;
 /** Shared by everyone in a firm. */
 export const MANUAL_REFRESHES_PER_FIRM_PER_DAY = 100;
-/** Global cap on USCIS case-status calls per UTC day, across all users. */
-export const uscisDailyBudget = (env?: Record<string, string | undefined>) => intEnv("USCIS_DAILY_BUDGET", 800, env);
+/**
+ * Global cap on USCIS HTTP calls per USCIS day (midnight Eastern), across all users, token requests
+ * and retries included (counted in the UscisCall ledger). 0 is allowed and means no calls.
+ */
+export const uscisDailyBudget = (env: Record<string, string | undefined> = process.env) => {
+  const raw = env.USCIS_DAILY_BUDGET;
+  if (raw === undefined || raw.trim() === "") return 800;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : 800;
+};
 
 export function startOfUtcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));

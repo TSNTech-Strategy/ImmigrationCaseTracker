@@ -1,0 +1,160 @@
+# USCIS production readiness: plan and progress
+
+**Status:** the audit was done on Dec 1, 2026 (read-only, against `main` at `f02b16a`). The plan was approved on Dec 9, 2026, with the recommended answers to all seven decisions.
+
+- **Sources:** official requirements read on developer.uscis.gov on 2026-12-01 (16 pages plus `swagger_3.yaml`). The full report went to the owner as `USCIS-readiness-audit-and-plan.md`.
+- **Severity:** C = critical, H = high, M = medium, L = low, B = business or process (outside the code).
+- **Each item lists:** the finding, the fix and the acceptance test. Tick it off with the PR that closes it.
+
+## Decisions (approved 2026-12-09)
+
+1. Plan approved as written.
+2. While on the USCIS test system (`USCIS_ENV` ≠ `production`), no trials start and checkout is closed. Sign-ups stay free.
+3. Case Insights pooling is off until an opt-in exists. The opt-in is off by default and can be withdrawn without removing cases.
+4. Two-factor sign-in is required for firm Owners and Admins.
+5. Client status links expire after 90 days and can be renewed.
+6. Receipt fingerprints for trials are dropped.
+7. Minimum text size is 14px, except tiny non-essential labels such as badges.
+
+## Packages
+
+### 1. Stop the abuse path and add quota controls: C1, H1, H2, H3, M3, M4, M14
+
+- [x] **C1: unlimited lookups through add, remove, add again.**
+  - A USCIS call ledger that is never deleted with a case.
+  - A daily limit on cases added per account.
+  - A cooldown per receipt across all accounts.
+  - *Test:* an add/remove loop is refused after the limit, and the ledger keeps every call.
+- [x] **H1: kill switch.** `USCIS_CALLS_ENABLED=false` stops every call, and the site shows a "checks paused" message. `USCIS_DAILY_BUDGET=0` means zero.
+- [x] **H2: the budget counts every real HTTP call.** That covers token and retry calls, timeouts and network errors. Slots are reserved atomically, and the day resets when USCIS's does (midnight Eastern).
+- [x] **H3: preview deployments never call USCIS or write statuses**, unless `USCIS_PREVIEW_CHECKS=true`.
+- [x] **M3: queued scheduled checks respect the circuit breaker and the test-system hours.**
+- [x] **M4: a scheduled check is claimed atomically**, so no double checks.
+- [x] **M14: a check that races a deletion ends quietly**, with no retries.
+
+### 2. Honest test-system mode: C2, C3, H15, H16
+
+- [ ] **C2: wording.** While pending, use "designed to integrate with the official USCIS Case Status API; live API integration is pending USCIS production access approval". Add a site-wide notice and an in-app notice.
+- [ ] **C3 / H15: on the test system,** no trials, checkout closed, and the paid features are labelled.
+- [ ] **H16: test-system notice on the mobile case screens.**
+
+### 3. Case Insights opt-in: C4
+
+- [ ] **Pooling off now.**
+- [ ] **Opt-in on web and app**, off by default, can be withdrawn. Only opted-in users' own cases count.
+- [ ] **Firm views limited to opted-in data.**
+- [ ] **Disclosed in the privacy policy.**
+
+### 4. Consent records: H4, H11 (part), M13, M19, M23, M24
+
+- [ ] **Consent wording:**
+  - Store the exact text and version of each consent.
+  - Add a guardian or legal-representative basis.
+  - Nothing pre-selected.
+  - Record the true source (web, app or import).
+- [ ] **Consent history kept after a case is removed.** Consent enforced in the service layer.
+
+### 5. Terms acceptance: H5, M22
+
+- [ ] **Record the version actually accepted**, keep the history, and ask for consent again when the terms change.
+
+### 6. Deletion and retention: H6–H10, M15, M16
+
+- [ ] **Deleted accounts:** a tombstone, and every session revoked.
+- [ ] **Stripe:** cancel through Stripe and redact the customer.
+- [ ] **Account deletion can resume** after a partial failure.
+- [ ] **Firm file deletion retries** and stays open until storage is empty.
+- [ ] **Retention job** that enforces the documented periods.
+- [ ] **Trial receipt fingerprints removed** (decision 6).
+- [ ] **A firm's checks pause** during its 14-day deletion grace period.
+
+### 7. Legal drafts for lawyer review: C5, M17, M20, M21, B5
+
+- [ ] **Privacy policy:**
+  - Map every statement the official affidavit requires.
+  - CCPA sensitive personal information, authorized agents and appeals.
+- [ ] **Terms and DPA updates**, plus the legal entity name everywhere.
+- [ ] **CAN-SPAM postal address in emails.**
+- [ ] **Backup and incident-response documents.**
+
+### 8. Firm security: H11–H13, M25–M29
+
+- [ ] **Firm authorization:**
+  - Only Owners and Admins attest.
+  - A G-28 reference for each case, including bulk import.
+  - Store the attester's role and the exact statement.
+- [ ] **Two-factor sign-in required for Owners and Admins**, and for exports.
+- [ ] **Status links:** expire after 90 days and can be renewed. Log views and rate-limit them.
+- [ ] **A-Number and date-of-birth views:** log them and mask them for Staff. Trim the personal data kept in the audit log.
+
+### 9. API correctness: H17, M1, M2, M5–M7, M9–M12
+
+- [ ] **H17: asterisk receipts** (`[a-zA-Z]{3}\*[0-9]{9}`).
+- [ ] **M1, M2: responses and backoff.**
+  - Messages for 400, 403 and unreadable responses.
+  - Honour Retry-After.
+  - Jitter on backoff.
+- [ ] **M5, M10: production settings and request timing.**
+  - Production URL validation.
+  - Bounded manual-refresh time.
+- [ ] **M6, M7, M9: email logging, admin email and CSP.**
+  - Guard against logging email bodies.
+  - Verified admin email.
+  - Content-Security-Policy.
+- [ ] **M11, M12: key rotation.**
+  - Groundwork for an encryption key id.
+  - A record and reminder for rotating the USCIS API key every 365 days.
+
+### 10. Accessibility: H14, H18, M30, L1, L2
+
+- [ ] **Contrast:**
+  - Field borders at 3:1 or more.
+  - The two badges.
+- [ ] **Errors:**
+  - Field errors announced, with focus moved to the first one.
+  - Errors linked to their inputs.
+- [ ] **Page structure:** a skip link, `<main>` on every page, and a `lang` that follows the language shown.
+- [ ] **H18: 14px minimum text** (decision 7).
+- [ ] **M30: keyboard and motion.**
+  - Arrow keys on the import tabs.
+  - Reduced motion respected.
+  - Upload page labels.
+  - Account menu focus.
+- [ ] **Automated axe checks**, plus a manual pass with a keyboard and a screen reader.
+
+### 11. Tests and docs: L3–L6
+
+- [ ] **Tests for 403 and 504.**
+- [ ] **Cross-tenant tests at the route level.**
+- [ ] **Deletion tests.**
+- [ ] **Update `docs/USCIS-PRODUCTION-ACCESS.md`:**
+  - Demos booked through April 2027.
+  - Reply within 5 business days.
+  - The website review.
+  - DBA proof and who must attend the demo.
+  - The page on demos for AI-assisted code.
+  - Key rotation and re-demos.
+
+## Phases 7 and 8
+
+- [ ] **Testing:**
+  - Full suite.
+  - Security tests: abuse loop, cross-tenant, deletion and retention.
+  - Every response code against the test system.
+  - Accessibility: axe plus a manual pass.
+  - Regression: the end-to-end scripts.
+- [ ] **Readiness report** with evidence for each requirement.
+- [ ] **Demo:**
+  - A 30-minute script with staging receipts only.
+  - A rehearsal checklist.
+  - A Q&A sheet for the person who signs the affidavit and the technical lead.
+
+## USCIS and business (owner)
+
+- [ ] **USCIS follow-up:** reply in the Nov 13 thread from support@tsntech.org. Draft in the report.
+- [ ] **Affidavit:** received, signed with a wet signature and returned. Then get the demo ID and book the demo (earliest May 2027).
+- [ ] **B1: DBA proof** for "CasePingo".
+- [ ] **B2: LLC documents.** The person who signs the affidavit must attend the demo.
+- [ ] **B3: DHS Terms of Use** read and accepted.
+- [ ] **B4: provider DPAs accepted.**
+- [ ] **B6: lawyer review** of the privacy policy, Terms and DPA.

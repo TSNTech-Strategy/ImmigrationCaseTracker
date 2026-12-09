@@ -159,14 +159,17 @@ describe.skipIf(!url)("scheduler and notifications", () => {
 
   it("spreads what's left of today's automatic budget over the ticks left, keeping 20% for Check now", async () => {
     const c = await makeCase("EAC9999103402");
-    const morning = new Date("2031-05-05T00:00:00Z"); // start of a UTC day: 96 ticks left
+    const morning = new Date("2031-05-05T04:00:00Z"); // midnight Eastern (USCIS's day): 96 ticks left
     expect(await scheduledAllowance(db, morning, { budget: 960 })).toBe(8); // 768 / 96
     // Only 48 ticks when USCIS can answer: twice as many per tick.
     expect(await scheduledAllowance(db, morning, { budget: 960, isOpen: (at) => at.getUTCHours() >= 12 })).toBe(16);
-    await db.caseCheckRun.createMany({
-      data: Array.from({ length: 768 }, () => ({ caseId: c.id, trigger: "SCHEDULED" as const, uscisEnv: "mock", httpStatus: 200, outcome: "ok", durationMs: 1, attemptedAt: new Date("2031-05-05T00:00:01Z") })),
+    // Every USCIS call is in the ledger, kept even when the case is removed.
+    await db.uscisCall.createMany({
+      data: Array.from({ length: 768 }, () => ({ env: "mock", kind: "case_status", trigger: "SCHEDULED", httpStatus: 200, outcome: "ok", caseId: c.id, at: new Date("2031-05-05T04:00:01Z") })),
     });
-    expect(await scheduledAllowance(db, new Date("2031-05-05T06:00:00Z"), { budget: 960 })).toBe(0);
+    await db.trackedCase.delete({ where: { id: c.id } });
+    expect(await scheduledAllowance(db, new Date("2031-05-05T10:00:00Z"), { budget: 960 })).toBe(0);
+    await db.uscisCall.deleteMany({ where: { at: { gte: new Date("2031-05-05T04:00:00Z"), lt: new Date("2031-05-06T04:00:00Z") } } });
   });
 
   it("estimates the daily checks automatic cases need, by cadence", async () => {

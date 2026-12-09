@@ -1,6 +1,7 @@
 import type { DeletionStatus, PrismaClient } from "@prisma/client";
-import { startOfUtcDay, uscisDailyBudget } from "@/lib/cases/policy";
+import { uscisDailyBudget } from "@/lib/cases/policy";
 import { estimateCapacity } from "@/lib/jobs/capacity";
+import { callsToday } from "@/lib/cases/quota";
 import { uscisLooksDown } from "@/lib/jobs/scheduler";
 
 /**
@@ -21,7 +22,6 @@ export function maskEmail(email: string): string {
 export function createAdminService({ db, now = () => new Date(), env = process.env }: { db: PrismaClient; now?: () => Date; env?: Record<string, string | undefined> }) {
   async function overview() {
     const t = now();
-    const today = startOfUtcDay(t);
     const day = new Date(t.getTime() - 86_400_000);
     const week = new Date(t.getTime() - 7 * 86_400_000);
 
@@ -47,7 +47,7 @@ export function createAdminService({ db, now = () => new Date(), env = process.e
       pastDue,
       capacity,
     ] = await Promise.all([
-      db.caseCheckRun.count({ where: { attemptedAt: { gte: today }, httpStatus: { not: null } } }),
+      callsToday(db, t), // every USCIS HTTP call today (ledger), token requests included
       db.caseCheckRun.groupBy({ by: ["outcome"], where: { attemptedAt: { gte: day } }, _count: { _all: true } }),
       db.caseCheckRun.findFirst({ where: { outcome: "ok" }, orderBy: { attemptedAt: "desc" }, select: { attemptedAt: true } }),
       db.caseCheckRun.findFirst({ where: { trigger: "SCHEDULED" }, orderBy: { attemptedAt: "desc" }, select: { attemptedAt: true } }),

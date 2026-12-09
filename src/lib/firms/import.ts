@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { addLimits, addsToday, recordAddition } from "@/lib/cases/quota";
 import { parseCsv } from "@/lib/csv";
 import { isValidReceiptNumber, maskReceiptNumber, normalizeReceiptNumber } from "@/lib/receipt";
 import { protectReceipt, receiptDigestOf } from "@/lib/cases/receipt-store";
@@ -275,6 +276,15 @@ export function createFirmImportService({ db, now = () => new Date() }: { db: Pr
     const good = p.rows.filter((r) => !r.error);
     if (!good.length) return fail("No rows can be imported. Fix the problems shown and try again.");
     const t = now();
+    // Imports count toward the firm's daily add limit; removing cases doesn't give adds back.
+    const room = addLimits().firmAddsPerDay - (await addsToday(db, `f:${ctx.firm.id}`, t));
+    if (good.length > room) {
+      return fail(
+        room > 0
+          ? `Your firm can add ${room} more case${room === 1 ? "" : "s"} today. Split the file, or import the rest tomorrow.`
+          : "Your firm has added the most cases allowed for one day. You can import more tomorrow.",
+      );
+    }
 
     try {
       const newTags = newTagsOf(p.rows);
@@ -329,6 +339,7 @@ export function createFirmImportService({ db, now = () => new Date() }: { db: Pr
                 },
               },
             });
+            await recordAddition(tx, `f:${ctx.firm.id}`, created.receiptDigest, "import", t);
             await tx.auditLog.create({
               data: {
                 firmId: ctx.firm.id,

@@ -23,6 +23,8 @@ export type FetchCaseStatusOptions = {
    * sandbox smoke test, which must provoke a genuine USCIS 4xx.
    */
   skipValidation?: boolean;
+  /** Told about every HTTP request made (token and case status, retries included), for the quota ledger. */
+  onCall?: (call: { kind: "case_status" | "token"; httpStatus: number | null }) => void;
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +40,21 @@ export async function fetchCaseStatus(
   receiptInput: string,
   opts: FetchCaseStatusOptions = {},
 ): Promise<CaseStatusResult> {
-  const { fetchImpl = fetch, timeoutMs = 10_000, maxRetries = 2, backoffMs = 500 } = opts;
+  const { fetchImpl: baseFetch = fetch, timeoutMs = 10_000, maxRetries = 2, backoffMs = 500, onCall } = opts;
+  // Every real HTTP request is reported, so the quota counts what USCIS counts.
+  const fetchImpl = (onCall
+    ? async (input: string | URL | Request, init?: RequestInit) => {
+        const kind = String(input).includes("/oauth/accesstoken") ? "token" : "case_status";
+        try {
+          const res = await baseFetch(input, init);
+          onCall({ kind, httpStatus: res.status });
+          return res;
+        } catch (err) {
+          onCall({ kind, httpStatus: null });
+          throw err;
+        }
+      }
+    : baseFetch) as typeof fetch;
   // DEMO 6a: clean and validate again on the server, then GET /case-status/{receipt} with Bearer token (+ demo_id).
   const receipt = opts.skipValidation ? receiptInput : normalizeReceiptNumber(receiptInput);
   if (!opts.skipValidation && !isValidReceiptNumber(receipt)) {

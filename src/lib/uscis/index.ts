@@ -8,9 +8,11 @@ export type { CaseStatusSnapshot, ReportedDate } from "./normalize";
 export type { CaseStatusResult } from "./client";
 export { isMockUscis, isUscisConfigured, assertRealUscisInProduction } from "./config";
 
+export type UscisCallReport = { kind: "case_status" | "token"; httpStatus: number | null };
+
 export type UscisClient = {
   mode: "mock" | "sandbox" | "production";
-  getCaseStatus(receipt: string): Promise<CaseStatusResult>;
+  getCaseStatus(receipt: string, opts?: { onCall?: (call: UscisCallReport) => void }): Promise<CaseStatusResult>;
 };
 
 // DEMO 3: one server-only entry point (line 1). Sandbox vs production is configuration, not code.
@@ -19,5 +21,5 @@ export function getUscisClient(): UscisClient {
   assertRealUscisInProduction();
   if (isMockUscis()) return { mode: "mock", getCaseStatus: mockFetchCaseStatus };
   const config = getUscisConfig();
-  return { mode: config.env, getCaseStatus: (receipt) => fetchCaseStatus(config, receipt) };
+  return { mode: config.env, getCaseStatus: (receipt, opts) => fetchCaseStatus(config, receipt, { onCall: opts?.onCall }) };
 }
