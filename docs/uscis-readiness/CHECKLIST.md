@@ -70,12 +70,12 @@
 
 ### 7. Legal drafts for lawyer review: C5, M17, M20, M21, B5
 
-- [ ] **Privacy policy:**
+- [x] **Privacy policy:**
   - Map every statement the official affidavit requires.
   - CCPA sensitive personal information, authorized agents and appeals.
-- [ ] **Terms and DPA updates**, plus the legal entity name everywhere.
-- [ ] **CAN-SPAM postal address in emails.**
-- [ ] **Backup and incident-response documents.**
+- [x] **Terms and DPA updates**, plus the legal entity name everywhere.
+- [x] **CAN-SPAM postal address in emails.**
+- [x] **Backup and incident-response documents.**
 
 ### 8. Firm security: H11–H13, M25–M29
 
@@ -157,4 +157,6 @@
 - [ ] **B2: LLC documents.** The person who signs the affidavit must attend the demo.
 - [ ] **B3: DHS Terms of Use** read and accepted.
 - [ ] **B4: provider DPAs accepted.**
+- [ ] **Postal address:** set `COMPANY_POSTAL_ADDRESS` in Vercel (email footer, CAN-SPAM) before trials start at go-live.
+- [ ] **Backups:** confirm Supabase backup retention is 30 days or less (the Privacy Policy promises it). See `INCIDENT-RESPONSE.md`.
 - [ ] **B6: lawyer review** of the privacy policy, Terms and DPA.
