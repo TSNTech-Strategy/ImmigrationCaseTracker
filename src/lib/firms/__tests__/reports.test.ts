@@ -58,7 +58,7 @@ describe.skipIf(!url)("dashboard reports", () => {
     for (const [i, cc] of countries.entries()) {
       const c = await svc.createClient(owner, { firstName: `Client${i}`, lastName: "Test", countryOfBirth: cc, email: `c${i}@example.com` });
       if (!c.ok) throw new Error();
-      const r = await svc.addCase(owner, { clientId: c.clientId, receipt: `IOE09124${String(i).padStart(5, "0")}`, basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28", assigneeId: i < 3 ? staff : owner });
+      const r = await svc.addCase(owner, { attested: true, clientId: c.clientId, receipt: `IOE09124${String(i).padStart(5, "0")}`, basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28", assigneeId: i < 3 ? staff : owner });
       if (!r.ok) throw new Error(r.error);
       if (i === 0) {
         const docs = createFirmDocumentService({ db, store: null });

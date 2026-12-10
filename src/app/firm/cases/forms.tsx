@@ -20,9 +20,9 @@ function ConsentFields({ state }: { state: FormState }) {
     <>
       <fieldset className="flex flex-col gap-3" aria-describedby={state.fieldErrors?.basis ? "basis-error" : undefined}>
         <legend className="mb-1 text-sm font-medium">How is your firm authorized to track this case?</legend>
-        {FIRM_CONSENT_OPTIONS.map((o, i) => (
+        {FIRM_CONSENT_OPTIONS.map((o) => (
           <label key={o.basis} className="flex items-start gap-3 rounded-md border border-[var(--border)] p-3">
-            <input type="radio" name="basis" value={o.basis} defaultChecked={chosen ? chosen === o.basis : i === 0} className="mt-1" />
+            <input type="radio" name="basis" value={o.basis} defaultChecked={chosen === o.basis} className="mt-1" />
             <span className="flex flex-col gap-1">
               <span className="font-medium">{o.label}</span>
               <span className="text-sm text-[var(--muted)]">{o.statement}</span>

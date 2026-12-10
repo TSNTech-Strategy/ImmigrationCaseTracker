@@ -71,11 +71,11 @@ describe.skipIf(!url)("quota and anti-abuse", () => {
     const u = await mkUser();
     const s = service();
     for (let i = 0; i < 3; i++) {
-      const r = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF" });
+      const r = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF", consent: true });
       if (!r.ok) throw new Error(r.message);
       expect(await s.removeCase(u, r.caseId)).toBe(true);
     }
-    const fourth = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF" });
+    const fourth = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     expect(fourth).toMatchObject({ ok: false, error: "limit", message: expect.stringMatching(/most cases allowed for one day/) });
     // The calls that were made are still in the ledger after the cases are gone.
     const ledger = await db.uscisCall.count({ where: { accountKey: `u:${u}`, at: { gte: startOfQuotaDay(clock) } } });
@@ -87,18 +87,18 @@ describe.skipIf(!url)("quota and anti-abuse", () => {
   it("looks up a new case right away only a few times a day; after that it waits for a scheduled check", async () => {
     const u = await mkUser();
     const s = service({ ...strict, RECEIPT_COOLDOWN_MINUTES: "0" });
-    expect(await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF" })).toMatchObject({ ok: true, check: { status: "updated" } });
-    expect(await s.addCase(u, { receipt: "EAC9999103403", basis: "SELF" })).toMatchObject({ ok: true, check: { status: "updated" } });
-    expect(await s.addCase(u, { receipt: "EAC9999103404", basis: "SELF" })).toMatchObject({ ok: true, check: { status: "queued" } });
+    expect(await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF", consent: true })).toMatchObject({ ok: true, check: { status: "updated" } });
+    expect(await s.addCase(u, { receipt: "EAC9999103403", basis: "SELF", consent: true })).toMatchObject({ ok: true, check: { status: "updated" } });
+    expect(await s.addCase(u, { receipt: "EAC9999103404", basis: "SELF", consent: true })).toMatchObject({ ok: true, check: { status: "queued" } });
     expect(calls).toHaveLength(2);
   });
 
   it("doesn't look up a receipt again on add when anyone looked it up minutes ago", async () => {
     const [a, b] = [await mkUser(), await mkUser()];
     const s = service();
-    expect(await s.addCase(a, { receipt: "EAC9999103402", basis: "SELF" })).toMatchObject({ ok: true, check: { status: "updated" } });
+    expect(await s.addCase(a, { receipt: "EAC9999103402", basis: "SELF", consent: true })).toMatchObject({ ok: true, check: { status: "updated" } });
     clock = new Date(clock.getTime() + 5 * 60_000);
-    expect(await s.addCase(b, { receipt: "EAC9999103402", basis: "AUTHORIZED_BY_APPLICANT" })).toMatchObject({ ok: true, check: { status: "queued" } });
+    expect(await s.addCase(b, { receipt: "EAC9999103402", basis: "AUTHORIZED_BY_APPLICANT", consent: true })).toMatchObject({ ok: true, check: { status: "queued" } });
     expect(calls).toHaveLength(1);
   });
 
@@ -112,7 +112,7 @@ describe.skipIf(!url)("quota and anti-abuse", () => {
       o?.onCall?.({ kind: "case_status", httpStatus: 200 });
       return mockFetchCaseStatus(r);
     };
-    const r = await service({ ...strict, USCIS_DAILY_BUDGET: "5" }).addCase(u, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await service({ ...strict, USCIS_DAILY_BUDGET: "5" }).addCase(u, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error(r.message);
     const rows = await db.uscisCall.findMany({ where: { caseId: r.caseId }, orderBy: { kind: "asc" } });
     expect(rows.map((x) => [x.kind, x.httpStatus])).toEqual(
@@ -128,17 +128,17 @@ describe.skipIf(!url)("quota and anti-abuse", () => {
     clock = new Date(clock.getTime() + 11 * 60_000);
     expect(await refresh.refreshCase(u, r.caseId)).toMatchObject({ status: "budget" });
     // USCIS_DAILY_BUDGET=0 means no calls at all.
-    const zero = await service({ ...strict, USCIS_DAILY_BUDGET: "0" }).addCase(u, { receipt: "EAC9999103403", basis: "SELF" });
+    const zero = await service({ ...strict, USCIS_DAILY_BUDGET: "0" }).addCase(u, { receipt: "EAC9999103403", basis: "SELF", consent: true });
     expect(zero).toMatchObject({ ok: true, check: { status: "budget" } });
   });
 
   it("makes no USCIS call with the kill switch on, or from a preview deployment", async () => {
     const u = await mkUser();
-    expect(await service({ ...strict, USCIS_CALLS_ENABLED: "false" }).addCase(u, { receipt: "EAC9999103402", basis: "SELF" })).toMatchObject({
+    expect(await service({ ...strict, USCIS_CALLS_ENABLED: "false" }).addCase(u, { receipt: "EAC9999103402", basis: "SELF", consent: true })).toMatchObject({
       ok: true,
       check: { status: "paused", message: expect.stringMatching(/paused/) },
     });
-    expect(await service({ ...strict, VERCEL_ENV: "preview" }).addCase(u, { receipt: "EAC9999103403", basis: "SELF" })).toMatchObject({
+    expect(await service({ ...strict, VERCEL_ENV: "preview" }).addCase(u, { receipt: "EAC9999103403", basis: "SELF", consent: true })).toMatchObject({
       ok: true,
       check: { status: "paused", message: expect.stringMatching(/preview/) },
     });
@@ -149,7 +149,7 @@ describe.skipIf(!url)("quota and anti-abuse", () => {
   it("ends quietly when the case is removed while USCIS is answering", async () => {
     const u = await mkUser();
     const s = service({ ...strict, INSTANT_CHECKS_PER_USER_PER_DAY: "0" });
-    const r = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error(r.message);
     const c = await db.trackedCase.findUniqueOrThrow({ where: { id: r.caseId } });
     port = async (receipt) => {
@@ -164,7 +164,7 @@ describe.skipIf(!url)("quota and anti-abuse", () => {
   it("claims a scheduled check atomically: two copies of the same event make one USCIS call", async () => {
     const u = await mkUser();
     const s = service({ ...strict, INSTANT_CHECKS_PER_USER_PER_DAY: "0" });
-    const r = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await s.addCase(u, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error(r.message);
     const both = await Promise.all([runScheduledCheck(db, s, r.caseId, clock), runScheduledCheck(db, s, r.caseId, clock)]);
     expect(both.filter((x) => x.checked)).toHaveLength(1);
@@ -184,7 +184,7 @@ describe.skipIf(!url)("quota and anti-abuse", () => {
     const saved = { ...process.env };
     Object.assign(process.env, { ADDS_PER_FIRM_PER_DAY: "2", INSTANT_CHECKS_PER_FIRM_PER_DAY: "1", RECEIPT_COOLDOWN_MINUTES: "0" });
     try {
-      const g28 = { clientId: client.clientId, basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2042-03-01" };
+      const g28 = { clientId: client.clientId, basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2042-03-01", attested: true as const };
       expect(await svc.addCase(owner, { ...g28, receipt: "EAC9999103402" })).toMatchObject({ ok: true, check: { status: "updated" } });
       expect(await svc.addCase(owner, { ...g28, receipt: "EAC9999103403" })).toMatchObject({ ok: true, check: { status: "queued" } });
       expect(await svc.addCase(owner, { ...g28, receipt: "EAC9999103404" })).toMatchObject({ ok: false, error: expect.stringMatching(/most cases allowed/) });

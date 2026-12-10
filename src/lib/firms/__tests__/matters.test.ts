@@ -54,7 +54,7 @@ describe.skipIf(!url)("firm matters", () => {
     if (!c.ok) throw new Error();
     const ids: string[] = [];
     for (const r of ["IOE0912380001", "IOE0912380002", "IOE0912380003"]) {
-      const a = await svc.addCase(owner, { clientId: c.clientId, receipt: r, basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
+      const a = await svc.addCase(owner, { attested: true, clientId: c.clientId, receipt: r, basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
       if (!a.ok) throw new Error(a.error);
       ids.push(a.caseId);
     }

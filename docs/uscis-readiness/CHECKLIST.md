@@ -47,12 +47,12 @@
 
 ### 4. Consent records: H4, H11 (part), M13, M19, M23, M24
 
-- [ ] **Consent wording:**
+- [x] **Consent wording:**
   - Store the exact text and version of each consent.
   - Add a guardian or legal-representative basis.
   - Nothing pre-selected.
   - Record the true source (web, app or import).
-- [ ] **Consent history kept after a case is removed.** Consent enforced in the service layer.
+- [x] **Consent history kept after a case is removed.** Consent enforced in the service layer.
 
 ### 5. Terms acceptance: H5, M22
 

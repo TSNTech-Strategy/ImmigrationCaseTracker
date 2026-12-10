@@ -64,7 +64,7 @@ const profilePatch = z
 const addCaseBody = z.object({
   receipt: z.string().trim().min(1).max(40),
   nickname: z.string().trim().max(60).optional().nullable(),
-  basis: z.enum(["SELF", "AUTHORIZED_BY_APPLICANT"]),
+  basis: z.enum(["SELF", "AUTHORIZED_BY_APPLICANT", "LEGAL_GUARDIAN"]),
   consent: z.literal(true),
   statementVersion: z.string().optional(),
 });
@@ -255,7 +255,7 @@ export function createMobileApi({
     if (p.data.statementVersion && p.data.statementVersion !== CONSENT_STATEMENT_VERSION) {
       return err(409, "consent_outdated", "The consent wording has changed. Please review it again.", "consent");
     }
-    const r = await cases.addCase(userId, { receipt: p.data.receipt, nickname: p.data.nickname ?? null, basis: p.data.basis, channel: "mobile" });
+    const r = await cases.addCase(userId, { receipt: p.data.receipt, nickname: p.data.nickname ?? null, basis: p.data.basis, consent: true, channel: "mobile" });
     if (!r.ok) {
       if (r.error === "invalid_receipt") return err(400, "invalid_receipt", r.message, "receipt");
       if (r.error === "duplicate") return err(409, "duplicate", r.message, "receipt");

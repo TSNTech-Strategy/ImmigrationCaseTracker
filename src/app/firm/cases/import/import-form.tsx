@@ -129,9 +129,9 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
 
       <fieldset className="flex flex-col gap-3" aria-describedby={err.basis ? "basis-error" : undefined}>
         <legend className="mb-1 text-sm font-medium">How is your firm authorized to track these cases?</legend>
-        {FIRM_CONSENT_OPTIONS.map((o, i) => (
+        {FIRM_CONSENT_OPTIONS.map((o) => (
           <label key={o.basis} className="flex items-start gap-3 rounded-md border border-[var(--border)] p-3">
-            <input type="radio" name="basis" value={o.basis} defaultChecked={state.basis ? state.basis === o.basis : i === 0} className="mt-1" />
+            <input type="radio" name="basis" value={o.basis} defaultChecked={state.basis === o.basis} className="mt-1" />
             <span className="flex flex-col gap-1">
               <span className="font-medium">{o.label}</span>
               <span className="text-sm text-[var(--muted)]">{o.statement}</span>
@@ -155,7 +155,7 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
       />
       <div className="flex flex-col gap-1">
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="attest" className="mt-1" defaultChecked={Boolean(plan)} key={plan ? "y" : "n"} />
+          <input type="checkbox" name="attest" className="mt-1" key={plan ? "y" : "n"} />
           <span>I confirm the statement I selected is true for every case in this file and the evidence is on file at our firm.</span>
         </label>
         {err.attest && <p className="text-sm text-[var(--danger)]">{err.attest}</p>}

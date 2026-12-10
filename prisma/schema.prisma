@@ -389,6 +389,8 @@ enum ConsentBasis {
   SELF
   /// "I'm authorized by the applicant (e.g. a family member) to track it."
   AUTHORIZED_BY_APPLICANT
+  /// "I'm the applicant's parent or legal guardian, or otherwise legally authorized to act for them."
+  LEGAL_GUARDIAN
   /// Firm: attorney/accredited representative of record (e.g. G-28 on file).
   LEGAL_REPRESENTATIVE
 }
@@ -404,12 +406,21 @@ enum ConsentSource {
 /// while it has an active (not withdrawn) consent.
 model CaseConsent {
   id               String        @id @default(cuid())
-  caseId           String
-  case             TrackedCase   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  /// Null once the case is removed: the consent record (and when it ended) is kept as evidence of
+  /// authorization; it is deleted with the account or firm, or by the retention job.
+  caseId           String?
+  case             TrackedCase?  @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  /// "u:<userId>" or "f:<firmId>", so the record can be found (and deleted) after the case is gone.
+  accountKey       String?
+  /// Which receipt it covered (keyed digest, never the number), for the record after removal.
+  receiptDigest    String?
   basis            ConsentBasis
   source           ConsentSource
   /// Version of the consent wording the user agreed to (kept in code).
   statementVersion String
+  /// The exact wording shown and agreed to (ConsentStatement.id = hash of the text).
+  statementId      String?
+  statement        ConsentStatement? @relation(fields: [statementId], references: [id])
   /// Firm cases: reference to consent evidence on file (no documents stored here).
   evidenceRef      String?
   grantedById      String?
@@ -420,6 +431,20 @@ model CaseConsent {
   withdrawnBy      User?         @relation("ConsentWithdrawnBy", fields: [withdrawnById], references: [id], onDelete: SetNull)
 
   @@index([caseId, withdrawnAt])
+  @@index([accountKey])
+}
+
+/// The exact consent wording people agreed to, kept for every version ever shown. The id is a
+/// SHA-256 of the kind, basis and text, so a changed wording is always a new row.
+model ConsentStatement {
+  id        String        @id
+  /// individual | firm
+  kind      String
+  basis     ConsentBasis
+  version   String
+  text      String
+  createdAt DateTime      @default(now())
+  consents  CaseConsent[]
 }
 
 /// A status change WE observed (first time we saw a new fingerprint).

@@ -51,7 +51,7 @@ describe.skipIf(!url)("firm activity log", () => {
 
     const client = await svc.createClient(staff, { displayName: "Maria Lopez", email: "maria@example.com" });
     if (!client.ok) throw new Error();
-    const c = await svc.addCase(staff, { clientId: client.clientId, receipt: "EAC9999103402", nickname: "I-130", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
+    const c = await svc.addCase(staff, { attested: true, clientId: client.clientId, receipt: "EAC9999103402", nickname: "I-130", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
     if (!c.ok) throw new Error();
     await svc.withdrawConsent(staff, c.caseId);
     await firms.changeRole(owner, sm.id, "ADMIN");

@@ -58,7 +58,7 @@ describe.skipIf(!url)("case service", () => {
   });
 
   it("adds a case: encrypted receipt, consent, audit entry, first check and event", async () => {
-    const r = await service().addCase(alice, { receipt: "eac 9999103402", nickname: "Mine", basis: "SELF" });
+    const r = await service().addCase(alice, { receipt: "eac 9999103402", nickname: "Mine", basis: "SELF", consent: true });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.check.status).toBe("updated");
@@ -86,7 +86,7 @@ describe.skipIf(!url)("case service", () => {
         receipt,
       ),
     });
-    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     const rows = await db.$queryRaw<unknown[]>`SELECT * FROM "TrackedCase" WHERE id = ${r.caseId}`;
     const events = await db.$queryRaw<unknown[]>`SELECT * FROM "CaseStatusEvent" WHERE "caseId" = ${r.caseId}`;
@@ -97,19 +97,19 @@ describe.skipIf(!url)("case service", () => {
   it("rejects invalid, duplicate and over-plan-limit adds", async () => {
     await db.user.update({ where: { id: alice }, data: { plan: "FREE" } });
     const s = service();
-    expect(await s.addCase(alice, { receipt: "123", basis: "SELF" })).toMatchObject({ ok: false, error: "invalid_receipt" });
-    await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
-    expect(await s.addCase(alice, { receipt: "EAC-9999-103402", basis: "SELF" })).toMatchObject({ ok: false, error: "duplicate" });
+    expect(await s.addCase(alice, { receipt: "123", basis: "SELF", consent: true })).toMatchObject({ ok: false, error: "invalid_receipt" });
+    await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
+    expect(await s.addCase(alice, { receipt: "EAC-9999-103402", basis: "SELF", consent: true })).toMatchObject({ ok: false, error: "duplicate" });
     // Free plan: 1 case.
-    expect(await s.addCase(alice, { receipt: "EAC9999103403", basis: "SELF" })).toMatchObject({ ok: false, error: "limit" });
+    expect(await s.addCase(alice, { receipt: "EAC9999103403", basis: "SELF", consent: true })).toMatchObject({ ok: false, error: "limit" });
     await db.user.update({ where: { id: alice }, data: { plan: "PREMIUM" } });
-    expect((await s.addCase(alice, { receipt: "EAC9999103403", basis: "SELF" })).ok).toBe(true);
+    expect((await s.addCase(alice, { receipt: "EAC9999103403", basis: "SELF", consent: true })).ok).toBe(true);
     // Bob can track the same receipt independently.
-    expect((await s.addCase(bob, { receipt: "EAC9999103402", basis: "AUTHORIZED_BY_APPLICANT" })).ok).toBe(true);
+    expect((await s.addCase(bob, { receipt: "EAC9999103402", basis: "AUTHORIZED_BY_APPLICANT", consent: true })).ok).toBe(true);
   });
 
   it("isolates users: Bob can't list, read, refresh or remove Alice's case", async () => {
-    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error("add failed");
     const s = service();
     expect(await s.listCases(bob)).toEqual([]);
@@ -124,7 +124,7 @@ describe.skipIf(!url)("case service", () => {
 
   it("enforces the manual refresh cooldown", async () => {
     const s = service();
-    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     expect((await s.refreshCase(alice, r.caseId)).status).toBe("cooldown");
     minutes(11);
@@ -134,7 +134,7 @@ describe.skipIf(!url)("case service", () => {
 
   it("lets only one of two simultaneous refreshes call USCIS", async () => {
     const s = service();
-    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     minutes(11);
     calls.length = 0;
@@ -145,7 +145,7 @@ describe.skipIf(!url)("case service", () => {
 
   it("records an event only when the status changes", async () => {
     const s = service();
-    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     minutes(11);
     expect(await s.refreshCase(alice, r.caseId)).toMatchObject({ status: "updated", changed: false });
@@ -168,7 +168,7 @@ describe.skipIf(!url)("case service", () => {
 
   it("does not call USCIS without active consent", async () => {
     const s = service();
-    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     await db.caseConsent.updateMany({ where: { caseId: r.caseId }, data: { withdrawnAt: clock } });
     minutes(11);
@@ -179,18 +179,18 @@ describe.skipIf(!url)("case service", () => {
 
   it("in sandbox mode only sends USCIS sample receipts", async () => {
     const s = service("sandbox");
-    const real = await s.addCase(alice, { receipt: "IOE0912345678", basis: "SELF" });
+    const real = await s.addCase(alice, { receipt: "IOE0912345678", basis: "SELF", consent: true });
     expect(real.ok && real.check.status).toBe("failed");
     expect(calls).toEqual([]);
-    const sample = await s.addCase(alice, { receipt: "EAC9999103403", basis: "SELF" });
+    const sample = await s.addCase(alice, { receipt: "EAC9999103403", basis: "SELF", consent: true });
     expect(sample.ok && sample.check.status).toBe("updated");
     expect(calls).toEqual(["EAC9999103403"]);
   });
 
   it("stops at the global daily USCIS budget", async () => {
     const s = service("mock", { USCIS_DAILY_BUDGET: "1" });
-    await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
-    const second = await s.addCase(bob, { receipt: "EAC9999103403", basis: "SELF" });
+    await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
+    const second = await s.addCase(bob, { receipt: "EAC9999103403", basis: "SELF", consent: true });
     expect(second.ok && second.check.status).toBe("budget");
     expect(calls).toHaveLength(1);
   });
@@ -199,7 +199,7 @@ describe.skipIf(!url)("case service", () => {
     nextResponse = async () => {
       throw new UscisError("server", "HTTP 503", { httpStatus: 503 });
     };
-    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     expect(r.check).toMatchObject({ status: "failed", message: expect.stringMatching(/unavailable right now/) });
     const c = await db.trackedCase.findUniqueOrThrow({ where: { id: r.caseId } });
@@ -214,7 +214,7 @@ describe.skipIf(!url)("case service", () => {
         details: [{ code: "404", message: `Case Status Online does not recognize ${receipt}.`, traceId: "t-123" }],
       });
     };
-    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await service().addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     expect(r.check.message).toMatch(/doesn't recognize this receipt number/);
     expect(r.check.message).toContain('USCIS said (HTTP 404): "Case Status Online does not recognize EAC*******402."');
@@ -236,7 +236,7 @@ describe.skipIf(!url)("case service", () => {
 
   it("removes a case and leaves an audit record", async () => {
     const s = service();
-    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF" });
+    const r = await s.addCase(alice, { receipt: "EAC9999103402", basis: "SELF", consent: true });
     if (!r.ok) throw new Error();
     expect(await s.removeCase(alice, r.caseId)).toBe(true);
     expect(await db.trackedCase.count({ where: { id: r.caseId } })).toBe(0);
@@ -253,7 +253,7 @@ describe.skipIf(!url)("check cadence by plan", () => {
     const s = createCaseService({ db, uscis: { mode: "mock", getCaseStatus: mockFetchCaseStatus }, now: () => t });
     for (const [plan, hours] of [["FREE", 24], ["PREMIUM", 12]] as const) {
       const u = await db.user.create({ data: { id: randomUUID(), email: `cadence-${randomUUID()}@test.dev`, plan } });
-      const r = await s.addCase(u.id, { receipt: "EAC9999103402", basis: "SELF" });
+      const r = await s.addCase(u.id, { receipt: "EAC9999103402", basis: "SELF", consent: true });
       if (!r.ok) throw new Error("add failed");
       const c = await db.trackedCase.findUniqueOrThrow({ where: { id: r.caseId } });
       // A new case is "active" (checked about every 12 h), never more often than the plan allows, give or take 10%.

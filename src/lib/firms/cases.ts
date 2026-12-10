@@ -1,9 +1,10 @@
 import type { FirmRole, Prisma, PrismaClient, TrackedCase } from "@prisma/client";
+import { statementIdFor } from "@/lib/cases/consent-record";
 import { addLimits, addsToday, instantCheckAllowed, recordAddition } from "@/lib/cases/quota";
 import { isValidReceiptNumber, normalizeReceiptNumber } from "@/lib/receipt";
 import { caseViewSelect, type CaseService, type RefreshResult } from "@/lib/cases/service";
 import { InvalidReceiptError, protectReceipt, receiptDigestOf } from "@/lib/cases/receipt-store";
-import { FIRM_CONSENT_VERSION, type FirmConsentBasis } from "./consent";
+import { FIRM_CONSENT_VERSION, type FirmConsentBasis, firmStatement } from "./consent";
 import { findFirmContext, type FirmContext } from "./service";
 import { firmChecksAllowed } from "@/lib/billing/entitlements";
 import { flatTags } from "@/lib/cases/tags";
@@ -62,7 +63,16 @@ type CleanClient = {
   locale: "en" | "es";
 };
 type CleanSensitive = { dateOfBirth: string | null; aNumber: string | null };
-export type FirmCaseInput = { clientId: string; receipt: string; nickname?: string | null; basis: FirmConsentBasis; evidenceRef: string; assigneeId?: string | null };
+export type FirmCaseInput = {
+  clientId: string;
+  receipt: string;
+  nickname?: string | null;
+  basis: FirmConsentBasis;
+  evidenceRef: string;
+  assigneeId?: string | null;
+  /** The person ticked the firm attestation. Checked here, not only in the form. */
+  attested: true;
+};
 
 /** Field names for the activity log (values are never logged). */
 const FIELD_LABELS: Record<string, string> = {
@@ -359,6 +369,8 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
     const ctx = await ctxOf(userId);
     if (!ctx) return fail("You're not part of a firm workspace.");
 
+    // The attestation is required here too, not only in the form.
+    if ((input as { attested?: unknown }).attested !== true) return fail("Please confirm the statement to continue.", "attest");
     const evidenceRef = input.evidenceRef.trim().slice(0, 200);
     if (evidenceRef.length < 3) return fail("Describe the consent evidence you have on file.", "evidenceRef");
 
@@ -395,6 +407,7 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
     });
     if (dup) return fail("Your firm is already tracking this receipt number.", "receipt");
 
+    const statementId = await statementIdFor(db, { kind: "firm", basis: input.basis, version: FIRM_CONSENT_VERSION, text: firmStatement(input.basis) });
     let created: TrackedCase;
     try {
       created = await db.$transaction(async (tx) => {
@@ -411,6 +424,9 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
                 basis: input.basis,
                 source: "FIRM_ATTESTATION",
                 statementVersion: FIRM_CONSENT_VERSION,
+                statementId,
+                accountKey: `f:${ctx.firm.id}`,
+                receiptDigest: receipt.receiptDigest,
                 evidenceRef,
                 grantedById: userId,
               },
@@ -533,13 +549,25 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
     if (!ctx) return fail("You're not part of a firm workspace.");
     const evidenceRef = evidenceRefInput.trim().slice(0, 200);
     if (evidenceRef.length < 3) return fail("Describe the consent evidence you have on file.", "evidenceRef");
-    const c = await db.trackedCase.findFirst({ where: { id: caseId, firmId: ctx.firm.id }, select: { id: true } });
+    const c = await db.trackedCase.findFirst({ where: { id: caseId, firmId: ctx.firm.id }, select: { id: true, receiptDigest: true } });
     if (!c) return fail("Case not found.");
     const t = now();
+    const statementId = await statementIdFor(db, { kind: "firm", basis, version: FIRM_CONSENT_VERSION, text: firmStatement(basis) });
     await db.$transaction([
       db.caseConsent.updateMany({ where: { caseId: c.id, withdrawnAt: null }, data: { withdrawnAt: t, withdrawnById: userId } }),
       db.caseConsent.create({
-        data: { caseId: c.id, basis, source: "FIRM_ATTESTATION", statementVersion: FIRM_CONSENT_VERSION, evidenceRef, grantedById: userId, capturedAt: t },
+        data: {
+          caseId: c.id,
+          basis,
+          source: "FIRM_ATTESTATION",
+          statementVersion: FIRM_CONSENT_VERSION,
+          statementId,
+          accountKey: `f:${ctx.firm.id}`,
+          receiptDigest: c.receiptDigest,
+          evidenceRef,
+          grantedById: userId,
+          capturedAt: t,
+        },
       }),
       // Check soon after consent is restored.
       db.trackedCase.update({ where: { id: c.id }, data: { nextCheckAt: t } }),
@@ -553,6 +581,8 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
     if (!ctx) return fail("You're not part of a firm workspace.");
     if (!isManager(ctx.membership.role)) return fail("Only an Owner or Admin can remove cases.");
     const removed = await db.$transaction(async (tx) => {
+      // The consent record stays (when it ended, and by whom) as evidence of authorization.
+      await tx.caseConsent.updateMany({ where: { caseId, case: { firmId: ctx.firm.id }, withdrawnAt: null }, data: { withdrawnAt: now(), withdrawnById: userId } });
       const { count } = await tx.trackedCase.deleteMany({ where: { id: caseId, firmId: ctx.firm.id } });
       if (count === 0) return false;
       await tx.auditLog.create({

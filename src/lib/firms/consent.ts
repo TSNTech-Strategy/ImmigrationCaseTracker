@@ -26,5 +26,7 @@ export const FIRM_CONSENT_OPTIONS: { basis: FirmConsentBasis; label: string; sta
   },
 ];
 
+export const firmStatement = (basis: FirmConsentBasis) => FIRM_CONSENT_OPTIONS.find((o) => o.basis === basis)!.statement;
+
 export const firmConsentLabel = (basis: ConsentBasis) =>
   FIRM_CONSENT_OPTIONS.find((o) => o.basis === basis)?.label ?? "Consent recorded";

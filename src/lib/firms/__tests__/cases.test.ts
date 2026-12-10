@@ -46,7 +46,7 @@ describe.skipIf(!url)("firm clients and cases", () => {
     if (!r.ok) throw new Error(r.error);
     return r.clientId;
   };
-  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2027-03-01" };
+  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2027-03-01", attested: true as const };
 
   beforeAll(() => {
     process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");

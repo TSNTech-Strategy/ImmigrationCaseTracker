@@ -3,7 +3,8 @@ import { isSandboxReceipt, maskReceiptNumber } from "@/lib/receipt";
 import type { CaseStatusSnapshot } from "@/lib/uscis/normalize";
 import { UscisError, type UscisApiErrorDetail } from "@/lib/uscis/errors";
 import type { CaseStatusResult } from "@/lib/uscis/client";
-import { CONSENT_STATEMENT_VERSION } from "./consent";
+import { CONSENT_STATEMENT_VERSION, individualStatement } from "./consent";
+import { statementIdFor } from "./consent-record";
 import {
   checkFailureMessage,
   cooldownRemainingMs,
@@ -64,8 +65,10 @@ export type CaseServiceDeps = {
 export type AddCaseInput = {
   receipt: string;
   nickname?: string | null;
-  basis: Extract<ConsentBasis, "SELF" | "AUTHORIZED_BY_APPLICANT">;
-  /** Where the case was added (for the add log). */
+  basis: Extract<ConsentBasis, "SELF" | "AUTHORIZED_BY_APPLICANT" | "LEGAL_GUARDIAN">;
+  /** The person ticked the consent statement. Checked here, not only in the forms. */
+  consent: true;
+  /** Where the case was added (recorded as the consent's source). */
   channel?: "web" | "mobile";
 };
 
@@ -143,6 +146,10 @@ export function createCaseService({
 
   async function addCase(userId: string, input: AddCaseInput): Promise<AddCaseResult> {
     const source = input.channel ?? "web";
+    // Consent is required here too, whatever the caller: no lookup without the person's statement.
+    if ((input as { consent?: unknown }).consent !== true) {
+      return { ok: false, error: "invalid_receipt", message: "Please confirm the consent statement to add this case." };
+    }
     let protectedReceipt;
     try {
       protectedReceipt = protectReceipt(input.receipt);
@@ -178,6 +185,8 @@ export function createCaseService({
     }
 
     const nickname = input.nickname?.trim().slice(0, 60) || null;
+    // The exact words the person agreed to, kept with the consent.
+    const statementId = await statementIdFor(db, { kind: "individual", basis: input.basis, version: CONSENT_STATEMENT_VERSION, text: individualStatement(input.basis) });
     let created: TrackedCase;
     try {
       created = await db.$transaction(async (tx) => {
@@ -190,8 +199,11 @@ export function createCaseService({
             consents: {
               create: {
                 basis: input.basis,
-                source: "WEB",
+                source: source === "mobile" ? "MOBILE" : "WEB",
                 statementVersion: CONSENT_STATEMENT_VERSION,
+                statementId,
+                accountKey: `u:${userId}`,
+                receiptDigest: protectedReceipt.receiptDigest,
                 grantedById: userId,
               },
             },
@@ -229,6 +241,8 @@ export function createCaseService({
 
   async function removeCase(userId: string, caseId: string): Promise<boolean> {
     return db.$transaction(async (tx) => {
+      // The consent record stays (when it ended, and by whom) as evidence of authorization.
+      await tx.caseConsent.updateMany({ where: { caseId, case: own(userId, caseId), withdrawnAt: null }, data: { withdrawnAt: now(), withdrawnById: userId } });
       const { count } = await tx.trackedCase.deleteMany({ where: own(userId, caseId) });
       if (count === 0) return false;
       await tx.auditLog.create({

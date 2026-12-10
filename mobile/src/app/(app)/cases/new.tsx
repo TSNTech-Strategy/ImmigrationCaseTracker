@@ -20,7 +20,8 @@ export default function NewCase() {
   const [cfg, setCfg] = useState<AppConfig | null>(null);
   const [receipt, setReceipt] = useState("");
   const [nickname, setNickname] = useState("");
-  const [basis, setBasis] = useState<"SELF" | "AUTHORIZED_BY_APPLICANT">("SELF");
+  // Nothing pre-selected: the person chooses whose case it is.
+  const [basis, setBasis] = useState<"SELF" | "AUTHORIZED_BY_APPLICANT" | "LEGAL_GUARDIAN" | null>(null);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,7 +71,7 @@ export default function NewCase() {
   }
 
   async function submit() {
-    if (!cfg) return;
+    if (!cfg || !basis) return;
     setBusy(true);
     setError(null);
     try {
@@ -139,7 +140,7 @@ export default function NewCase() {
           ))}
           <Check checked={consent} onChange={setConsent} label={t.confirmStatement} />
           {cfg && <Small>{cfg.consent.footnote}</Small>}
-          <Button title={busy ? t.adding : t.add} onPress={submit} loading={busy} disabled={!cfg || !receipt.trim() || !consent} />
+          <Button title={busy ? t.adding : t.add} onPress={submit} loading={busy} disabled={!cfg || !receipt.trim() || !consent || !basis} />
         </>
       )}
       <Card onPress={() => router.push("/checklists")} label={`${t.notFiledYet} ${t.notFiledText}`} style={{ flexDirection: "row", alignItems: "center", gap: space(3) }}>

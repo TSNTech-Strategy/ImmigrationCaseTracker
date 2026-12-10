@@ -61,7 +61,7 @@ describe.skipIf(!url)("legal and data", () => {
     await db.firm.update({ where: { id: firmId }, data: { plan: "FIRM", caseLimit: 300 } });
     const c = await svc.createClient(owner, { firstName: "Ana", lastName: "Ruiz", dateOfBirth: "1990-04-02", aNumber: "A123456789" });
     if (!c.ok) throw new Error(c.error);
-    const added = await svc.addCase(owner, { clientId: c.clientId, receipt: "IOE0912599001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
+    const added = await svc.addCase(owner, { attested: true, clientId: c.clientId, receipt: "IOE0912599001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
     if (!added.ok) throw new Error(added.error);
     const up = await docs.upload(owner, { data: PDF, name: "passport.pdf", clientId: c.clientId });
     if (!up.ok) throw new Error();

@@ -74,7 +74,7 @@ describe.skipIf(!url)("firm tasks", () => {
     const b = await mkFirm("Other");
     const client = await svc.createClient(a.owner, { displayName: "Ana Ruiz" });
     if (!client.ok) throw new Error();
-    const added = await svc.addCase(a.owner, { clientId: client.clientId, receipt: "IOE0912370001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
+    const added = await svc.addCase(a.owner, { attested: true, clientId: client.clientId, receipt: "IOE0912370001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
     if (!added.ok) throw new Error(added.error);
     const otherClient = await svc.createClient(b.owner, { displayName: "Not yours" });
     if (!otherClient.ok) throw new Error();

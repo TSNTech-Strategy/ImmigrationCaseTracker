@@ -87,16 +87,16 @@ describe.skipIf(!url)("Free plan and Premium trial", () => {
   it("ends a trial when the receipt number already had a trial on another account", async () => {
     const first = await mkUser();
     await trial.grantNewAccountTrial(first.id, first.email);
-    expect(await cases.addCase(first.id, { receipt: shared, basis: "SELF" })).toMatchObject({ ok: true });
+    expect(await cases.addCase(first.id, { receipt: shared, basis: "SELF", consent: true })).toMatchObject({ ok: true });
     // The same person removing and re-adding their own case keeps the trial.
     const c = await db.trackedCase.findFirstOrThrow({ where: { ownerUserId: first.id } });
     await cases.removeCase(first.id, c.id);
-    expect(await cases.addCase(first.id, { receipt: shared, basis: "SELF" })).toMatchObject({ ok: true });
+    expect(await cases.addCase(first.id, { receipt: shared, basis: "SELF", consent: true })).toMatchObject({ ok: true });
     expect((await db.user.findUniqueOrThrow({ where: { id: first.id } })).plan).toBe("PREMIUM");
 
     const second = await mkUser(`other-${tag}@test.dev`);
     await trial.grantNewAccountTrial(second.id, second.email);
-    expect(await cases.addCase(second.id, { receipt: shared, basis: "SELF" })).toMatchObject({ ok: true });
+    expect(await cases.addCase(second.id, { receipt: shared, basis: "SELF", consent: true })).toMatchObject({ ok: true });
     const s = await db.user.findUniqueOrThrow({ where: { id: second.id } });
     expect(s.plan).toBe("FREE");
     expect(s.trialEndsAt!.getTime()).toBeLessThanOrEqual(clock.getTime());
@@ -107,7 +107,7 @@ describe.skipIf(!url)("Free plan and Premium trial", () => {
 
   it("Free: no automatic checks, no alerts, 3 manual checks a day with an upgrade message", async () => {
     const u = await mkUser();
-    const added = await cases.addCase(u.id, { receipt: freeReceipt, basis: "SELF" });
+    const added = await cases.addCase(u.id, { receipt: freeReceipt, basis: "SELF", consent: true });
     if (!added.ok) throw new Error();
     days(2);
     expect(await findDueCaseIds(db, clock)).not.toContain(added.caseId);
