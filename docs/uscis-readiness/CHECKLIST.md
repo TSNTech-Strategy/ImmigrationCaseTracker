@@ -147,17 +147,18 @@
 
 ## Phases 7 and 8
 
-- [ ] **Testing:**
+- [x] **Testing:**
   - Full suite.
   - Security tests: abuse loop, cross-tenant, deletion and retention.
   - Every response code against the test system.
   - Accessibility: axe plus a manual pass.
   - Regression: the end-to-end scripts.
-- [ ] **Readiness report** with evidence for each requirement.
-- [ ] **Demo:**
+- [x] **Readiness report** with evidence for each requirement.
+- [x] **Demo:**
   - A 30-minute script with staging receipts only.
   - A rehearsal checklist.
   - A Q&A sheet for the person who signs the affidavit and the technical lead.
+- Results: `READINESS-REPORT.md` §4. Demo script, rehearsal checklist and Q&A: `DEMO.md`.
 
 ## USCIS and business (owner)
 
