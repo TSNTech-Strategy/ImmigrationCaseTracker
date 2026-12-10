@@ -9,7 +9,7 @@ import { caseViewSelect } from "@/lib/cases/service";
 import { caseJourney } from "@/lib/journeys";
 import { nextStepFor } from "@/lib/my-cases";
 import { findStatusGuide, guideText } from "@/lib/status-guide";
-import { portalPath, readPortalToken } from "./portal";
+import { PORTAL_LINK_DAYS, portalPath, readPortalToken } from "./portal";
 import { findFirmContext, type FirmContext } from "./service";
 import { DEADLINE_KINDS, daysUntil, dueText, easternDay, formatDue } from "./alerts";
 
@@ -356,15 +356,25 @@ export function createFirmUpdateService({ db, mailer, siteUrl, now = () => new D
 
   // ---- Client status page links (any member) -------------------------------------------------
 
-  async function setPortal(userId: string, clientId: string, action: "on" | "off" | "new"): Promise<{ ok: true } | Fail> {
+  async function setPortal(userId: string, clientId: string, action: "on" | "off" | "new" | "renew"): Promise<{ ok: true } | Fail> {
     const ctx = await findFirmContext(db, userId);
     if (!ctx) return fail("You're not part of a firm workspace.");
     const c = await db.client.findFirst({ where: { id: clientId, firmId: ctx.firm.id }, select: { id: true } });
     if (!c) return fail("Client not found.");
     // Turning the page off also changes the version, so turning it back on gives a new link.
-    const data = action === "on" ? { portalEnabled: true } : action === "off" ? { portalEnabled: false, portalVersion: { increment: 1 } } : { portalVersion: { increment: 1 } };
+    // Every link works for PORTAL_LINK_DAYS from when it was issued; "renew" restarts that clock.
+    const issued = { portalIssuedAt: now() };
+    const data =
+      action === "on"
+        ? { portalEnabled: true, ...issued }
+        : action === "off"
+          ? { portalEnabled: false, portalVersion: { increment: 1 } }
+          : action === "renew"
+            ? issued
+            : { portalVersion: { increment: 1 }, ...issued };
     await db.client.update({ where: { id: c.id }, data });
-    await audit(ctx.firm.id, userId, action === "on" ? "client.portal_on" : action === "off" ? "client.portal_off" : "client.portal_new_link", "Client", c.id);
+    const what = { on: "client.portal_on", off: "client.portal_off", new: "client.portal_new_link", renew: "client.portal_renewed" } as const;
+    await audit(ctx.firm.id, userId, what[action], "Client", c.id);
     return { ok: true };
   }
 
@@ -376,17 +386,29 @@ export function createFirmUpdateService({ db, mailer, siteUrl, now = () => new D
   async function portalClient(token: string) {
     const t = readPortalToken(token);
     if (!t) return null;
-    return db.client.findFirst({ where: { id: t.clientId, portalEnabled: true, portalVersion: t.version, archivedAt: null, firm: { status: "ACTIVE" } }, select: { id: true, firmId: true } });
+    return db.client.findFirst({ where: { id: t.clientId, ...liveLink(t.version) }, select: { id: true, firmId: true } });
   }
+
+  /** A link works while the page is on, it's the current version, and it was issued (or renewed) in the last 90 days. */
+  const liveLink = (version: number) => ({
+    portalEnabled: true,
+    portalVersion: version,
+    portalIssuedAt: { gt: new Date(now().getTime() - PORTAL_LINK_DAYS * 86_400_000) },
+    archivedAt: null,
+    firm: { status: "ACTIVE" as const },
+  });
 
   async function portalView(token: string) {
     const t = readPortalToken(token);
     if (!t) return null;
     const client = await db.client.findFirst({
-      where: { id: t.clientId, portalEnabled: true, portalVersion: t.version, archivedAt: null, firm: { status: "ACTIVE" } },
+      where: { id: t.clientId, ...liveLink(t.version) },
       select: { id: true, firmId: true, displayName: true, locale: true, firm: { select: { id: true, name: true, clientContactLine: true, replyToEmail: true, logoKey: true, logoVersion: true } } },
     });
     if (!client) return null;
+    // Views are recorded (at most once an hour per client) so the firm can see the link is used.
+    const recent = await db.auditLog.findFirst({ where: { firmId: client.firmId, action: "client.portal_viewed", targetId: client.id, createdAt: { gt: new Date(now().getTime() - 3_600_000) } }, select: { id: true } });
+    if (!recent) await db.auditLog.create({ data: { firmId: client.firmId, action: "client.portal_viewed", targetType: "Client", targetId: client.id, createdAt: now() } });
     const [requests, documents] = await Promise.all([
       db.documentRequest.findMany({
         where: { clientId: client.id, firmId: client.firmId, status: "OPEN" },

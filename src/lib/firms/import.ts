@@ -109,6 +109,8 @@ const splitTags = (cell: string) => cell.split(/[;|]/).map((t) => t.trim()).filt
 
 export function createFirmImportService({ db, now = () => new Date() }: { db: PrismaClient; now?: () => Date }) {
   async function plan(ctx: FirmContext, text: string, defaults: ImportDefaults): Promise<{ ok: true; rows: Resolved[] } | Fail> {
+    // Importing attests the firm's authorization for every case, so only an Owner or Admin may.
+    if (ctx.membership.role === "STAFF") return fail("Only an Owner or Admin can import cases, because importing confirms the firm is authorized to track them.");
     if (Buffer.byteLength(text, "utf8") > IMPORT_MAX_BYTES) return fail("That file is too large. Split it into files of up to 200 cases.");
     if (!firmChecksAllowed(ctx.firm, now())) {
       return fail("Your free trial has ended. Choose a plan in Firm → Billing to add cases.");
@@ -170,7 +172,12 @@ export function createFirmImportService({ db, now = () => new Date() }: { db: Pr
       const clientName = cell(r, "client").slice(0, 120);
       const clientRef = cell(r, "clientRef").slice(0, 60) || null;
       const label = cell(r, "label").slice(0, 60) || null;
-      const evidenceRef = (cell(r, "evidence") || defaults.evidenceRef).trim().slice(0, 200);
+      // Each case's consent record names its own evidence: the row's "evidence" column (e.g. "G-28
+      // signed 2026-10-01") when the file has one; otherwise the firm's statement for the file plus
+      // this client's matter or client reference, so no two clients share one generic record.
+      const own = cell(r, "evidence").trim();
+      const ref = clientRef ?? "";
+      const evidenceRef = (own || (defaults.evidenceRef.trim() && ref ? `${defaults.evidenceRef.trim()} (${ref})` : defaults.evidenceRef)).trim().slice(0, 200);
       const valid = isValidReceiptNumber(receipt);
       const row: Resolved = {
         line,
@@ -191,7 +198,7 @@ export function createFirmImportService({ db, now = () => new Date() }: { db: Pr
       if (seen.has(digest)) return err("This receipt number appears earlier in the file.");
       seen.add(digest);
       if (existing.has(digest)) return err("Your firm is already tracking this receipt number.");
-      if (evidenceRef.length < 3) return err("Add the consent evidence (column or default below).");
+      if (evidenceRef.length < 3) return err("Add the consent evidence (an evidence column, or the statement below).");
 
       // Find the client: by your reference first, then by exact name.
       let match = clientRef ? clients.filter((c) => c.externalRef && key(c.externalRef) === key(clientRef)) : [];
@@ -339,6 +346,7 @@ export function createFirmImportService({ db, now = () => new Date() }: { db: Pr
                     receiptDigest: protectReceipt(r.receipt!).receiptDigest,
                     evidenceRef: r.evidenceRef,
                     grantedById: userId,
+                    grantedByRole: ctx.membership.role,
                     capturedAt: t,
                   },
                 },

@@ -61,7 +61,7 @@ export async function setClientPortalAction(formData: FormData) {
   const clientId = String(formData.get("clientId") ?? "");
   if (!user) redirect(`/login?next=/firm/clients/${encodeURIComponent(clientId)}`);
   const action = String(formData.get("portal") ?? "");
-  if (action !== "on" && action !== "off" && action !== "new") redirect(`/firm/clients/${encodeURIComponent(clientId)}`);
+  if (action !== "on" && action !== "off" && action !== "new" && action !== "renew") redirect(`/firm/clients/${encodeURIComponent(clientId)}`);
   const r = await firmUpdateService().setPortal(user.id, clientId, action);
   redirect(`/firm/clients/${encodeURIComponent(clientId)}?notice=${r.ok ? `portal_${action}` : "portal_error"}#status-page-h`);
 }

@@ -79,13 +79,16 @@
 
 ### 8. Firm security: H11–H13, M25–M29
 
-- [ ] **Firm authorization:**
+- [x] **Firm authorization:**
   - Only Owners and Admins attest.
   - A G-28 reference for each case, including bulk import.
   - Store the attester's role and the exact statement.
-- [ ] **Two-factor sign-in required for Owners and Admins**, and for exports.
-- [ ] **Status links:** expire after 90 days and can be renewed. Log views and rate-limit them.
+- [x] **Two-factor sign-in required for Owners and Admins**, and for exports.
+- [x] **Status links:** expire after 90 days and can be renewed; views are logged. Rate-limiting is still open (M28).
 - [ ] **A-Number and date-of-birth views:** log them and mask them for Staff. Trim the personal data kept in the audit log.
+  - Done: masked for Staff; views by Owners and Admins are logged.
+  - Still open: trimming client names out of the audit log (M25), rate limits on public link pages (M28), and a separate link-signing key (M29).
+- **Bulk import, a change from the plan:** a G-28 column on every row would make Docketwise and Clio exports fail. Instead, each case records the row's own evidence when the file has it, otherwise the firm's statement plus that client's matter or client reference. Only Owners and Admins can import, and their role is recorded.
 
 ### 9. API correctness: H17, M1, M2, M5–M7, M9–M12
 

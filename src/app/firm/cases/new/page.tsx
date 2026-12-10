@@ -25,7 +25,11 @@ export default async function NewFirmCasePage({ searchParams }: PageProps<"/firm
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight">New case</h1>
       <ModeBanner mode={getUscisClient().mode} />
-      {data.clients.length === 0 ? (
+      {team.ctx.membership.role === "STAFF" ? (
+        <p className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 text-sm">
+          Only an Owner or Admin can add a case, because doing so confirms that the firm represents the client or has their written consent. Ask an Owner or Admin on your team.
+        </p>
+      ) : data.clients.length === 0 ? (
         <p className="rounded-lg border border-dashed border-[var(--border)] p-6 text-center">
           Add a client first, then add their case.{" "}
           <Link href="/firm/clients/new" className="underline underline-offset-2">

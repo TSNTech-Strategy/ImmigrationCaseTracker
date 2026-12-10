@@ -12,6 +12,9 @@ import { sign } from "@/lib/crypto";
 
 const PURPOSE = "ict/client-portal/v1";
 
+/** A status page link works for this many days after it's issued or renewed. */
+export const PORTAL_LINK_DAYS = 90;
+
 export function portalToken(clientId: string, version: number): string {
   const body = Buffer.from(`${clientId}.${version}`).toString("base64url");
   return `${body}.${sign(PURPOSE, `${clientId}.${version}`)}`;

@@ -26,7 +26,13 @@ export default async function ImportPage() {
           then by exact name; anyone not found is added as a new client.
         </p>
       </div>
-      <ImportForm maxRows={IMPORT_MAX_ROWS} clients={clients.map((c) => c.displayName)} />
+      {ctx.membership.role === "STAFF" ? (
+        <p className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 text-sm">
+          Only an Owner or Admin can import cases, because doing so confirms that the firm represents the client or has their written consent. Ask an Owner or Admin on your team.
+        </p>
+      ) : (
+        <ImportForm maxRows={IMPORT_MAX_ROWS} clients={clients.map((c) => c.displayName)} />
+      )}
       <ExportGuide />
     </div>
   );
