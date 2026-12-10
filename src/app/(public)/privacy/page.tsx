@@ -180,11 +180,20 @@ export default function Privacy() {
         {FEATURES.assistant && (
           <li>Assistant: conversations aren&apos;t stored by CasePingo; daily question counts (no content) are kept for 30 days.</li>
         )}
-        <li>Records of deletion requests and security logs: 12 months, without case content.</li>
+        <li>Records of deletion requests and security logs: 12 months, without case content. Deleted automatically after that.</li>
         <li>
-          Free-trial records: a one-way fingerprint of the email address and of receipt numbers used during a free trial (never the
-          email or receipt number itself), kept for 12 months so each person and each case gets one trial. They are kept even if you
-          delete your account, and can&apos;t be used to identify you or your case.
+          Consent records: when you remove a case, the record of your consent (which statement you agreed to, when, and when it
+          ended) is kept for 12 months as evidence that the case was checked with permission, then deleted. It holds a one-way
+          fingerprint of the receipt number, never the number itself. Deleting your account deletes these records at once.
+        </li>
+        <li>
+          Records of checks with USCIS (when a check was made and USCIS&apos;s response code, without case details): 90 days, to keep
+          within USCIS&apos;s limits.
+        </li>
+        <li>
+          Free-trial records: a one-way fingerprint of the email address (never the address itself), kept for 12 months so each person
+          gets one trial, even if they delete their account. It can&apos;t be turned back into your email address. We don&apos;t keep
+          receipt numbers or fingerprints of them for trials.
         </li>
         <li>Backups: deleted data may remain in encrypted backups for up to 30 days before being overwritten.</li>
       </ul>

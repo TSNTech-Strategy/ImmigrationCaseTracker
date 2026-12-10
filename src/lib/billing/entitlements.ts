@@ -40,6 +40,8 @@ export function firmChecksAllowed(firm: Pick<Firm, "plan" | "trialEndsAt" | "sta
 /** Prisma filter version of firmChecksAllowed, for the scheduler. */
 export const firmChecksAllowedWhere = (now: Date, env: Record<string, string | undefined> = process.env) => ({
   status: "ACTIVE" as const,
+  // A firm that asked to be deleted isn't checked during its 14-day grace period.
+  deletionRequests: { none: { scope: "FIRM" as const, status: { in: ["REQUESTED" as const, "IN_PROGRESS" as const] } } },
   OR: [{ plan: { not: null } }, { trialEndsAt: { gt: now } }, ...(isUscisLive(env) ? [] : [{ plan: null, trialEndsAt: null }])],
 });
 

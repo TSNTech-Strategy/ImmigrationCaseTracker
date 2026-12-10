@@ -17,6 +17,8 @@ export async function performAccountDeletion(requestId: string, userId: string):
     return { ok: false as const, error };
   };
 
+  // First, so no other signed-in device can recreate the account while (or after) it's deleted.
+  await prisma.deletedAccount.upsert({ where: { id: userId }, create: { id: userId }, update: {} });
   if (billingEnabled()) {
     try {
       await billingService().cancelForDeletedUser(userId);

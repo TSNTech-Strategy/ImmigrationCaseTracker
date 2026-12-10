@@ -1,5 +1,6 @@
 /** Legal and data (Phase 7A): export everything, workspace deletion with a grace period. */
 import { randomUUID } from "node:crypto";
+import { findDueCaseIds } from "@/lib/jobs/scheduler";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -92,10 +93,20 @@ describe.skipIf(!url)("legal and data", () => {
     expect(await data.pendingDeletion(firmId)).toBeNull();
     expect(await data.requestDeletion(owner, "Firm Data")).toEqual({ ok: true });
 
+    // During the grace period the firm's cases aren't checked.
+    const firmCaseIds = (await db.trackedCase.findMany({ where: { firmId }, select: { id: true } })).map((c) => c.id);
+    const due = await findDueCaseIds(db, new Date(clock.getTime() + 30 * DAY), 100_000);
+    expect(due.filter((id) => firmCaseIds.includes(id))).toEqual([]);
+
     // Nothing happens during the grace period; afterwards the firm and its files are gone.
     clock = new Date(clock.getTime() + 13 * DAY);
     expect(await data.runDeletions()).toEqual({ deleted: 0 });
     clock = new Date(clock.getTime() + 2 * DAY);
+    // If storage can't delete the files, nothing is dropped: the request stays open for tomorrow.
+    const brokenStore = { ...store, remove: async () => Promise.reject(new Error("storage down")) };
+    expect(await createFirmDataService({ db, store: brokenStore, now }).runDeletions()).toEqual({ deleted: 0 });
+    expect(await db.firm.findUnique({ where: { id: firmId } })).not.toBeNull();
+    expect(await db.deletionRequest.findFirst({ where: { targetId: firmId, status: "REQUESTED" } })).toMatchObject({ notes: expect.stringMatching(/couldn't be deleted yet/) });
     expect(await data.runDeletions()).toEqual({ deleted: 1 });
     expect(await db.firm.findUnique({ where: { id: firmId } })).toBeNull();
     expect(await db.client.count({ where: { firmId } })).toBe(0);

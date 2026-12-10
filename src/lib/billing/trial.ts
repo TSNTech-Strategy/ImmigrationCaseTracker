@@ -1,7 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { isUscisLive } from "@/lib/launch";
 import { digest } from "@/lib/crypto";
-import { receiptDigestOf } from "@/lib/cases/receipt-store";
 import type { EmailDriver } from "@/lib/email";
 import { trialEndedEmail, trialEndingEmail } from "@/lib/email/templates";
 import { PREMIUM_TRIAL_DAYS } from "@/lib/plans";
@@ -47,7 +46,6 @@ export function isDisposableEmail(email: string): boolean {
 }
 
 const emailKey = (email: string) => `email:${digest(`trial-email:${canonicalEmail(email)}`)}`;
-const receiptKey = (receipt: string) => `receipt:${receiptDigestOf(receipt)}`;
 
 export function createTrialService({
   db,
@@ -79,34 +77,6 @@ export function createTrialService({
     await db.user.update({ where: { id: userId }, data: { plan: "PREMIUM", trialEndsAt: new Date(t.getTime() + PREMIUM_TRIAL_DAYS * DAY), trialNoticeStage: 0 } });
     await db.auditLog.create({ data: { actorUserId: userId, action: "trial.started", targetType: "User", targetId: userId, metadata: { days: PREMIUM_TRIAL_DAYS } } });
     return { granted: true };
-  }
-
-  /**
-   * Before a case is added: if the person is on a trial and this receipt
-   * number already had a trial on another account, end their trial now.
-   * Otherwise record the receipt so it can't start another trial elsewhere.
-   */
-  async function guardReceiptDuringTrial(userId: string, receipt: string): Promise<{ trialEnded: boolean }> {
-    const u = await db.user.findUnique({ where: { id: userId }, select: { trialEndsAt: true } });
-    const t = now();
-    if (!u?.trialEndsAt || u.trialEndsAt <= t) return { trialEnded: false };
-    const key = receiptKey(receipt);
-    const seen = await db.trialLedger.findUnique({ where: { key } });
-    if (seen) {
-      // The same person re-adding their own case during their trial is fine.
-      const own = await db.trackedCase.findFirst({ where: { ownerUserId: userId, receiptDigest: receiptDigestOf(receipt) }, select: { id: true } });
-      const hadItBefore = await db.auditLog.findFirst({ where: { actorUserId: userId, action: "trial.receipt", targetId: key }, select: { id: true } });
-      if (!own && !hadItBefore) {
-        await db.user.update({ where: { id: userId }, data: { trialEndsAt: t, trialNoticeStage: 2 } });
-        await db.auditLog.create({ data: { actorUserId: userId, action: "trial.ended_reused_receipt", targetType: "User", targetId: userId } });
-        await ent.applyUser(userId);
-        return { trialEnded: true };
-      }
-      return { trialEnded: false };
-    }
-    await db.trialLedger.create({ data: { key, kind: "receipt" } }).catch(() => {});
-    await db.auditLog.create({ data: { actorUserId: userId, action: "trial.receipt", targetType: "TrialLedger", targetId: key } });
-    return { trialEnded: false };
   }
 
   /** Hourly: reminder 2 days before the end, end expired trials (with an email), prune old fingerprints. */
@@ -155,7 +125,7 @@ export function createTrialService({
     if (!r.granted) await db.user.update({ where: { id: user.id }, data: { trialEndsAt: new Date(0) } });
   }
 
-  return { grantNewAccountTrial, grantDeferredTrial, guardReceiptDuringTrial, runTrialJobs };
+  return { grantNewAccountTrial, grantDeferredTrial, runTrialJobs };
 }
 
 export type TrialService = ReturnType<typeof createTrialService>;

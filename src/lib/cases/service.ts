@@ -21,7 +21,6 @@ import { redactReceiptInText, redactSnapshot } from "@/lib/uscis/text";
 import { checkIntervalMs, formatUsd, PLAN_LIMITS, PRICES } from "@/lib/plans";
 import { nextCheckDelayMs } from "./cadence";
 import { firmChecksAllowed } from "@/lib/billing/entitlements";
-import { createTrialService } from "@/lib/billing/trial";
 import { caseTagsSelect } from "./tags";
 import {
   accountKeyOf,
@@ -164,8 +163,6 @@ export function createCaseService({
     });
     if (duplicate) return { ok: false, error: "duplicate", message: "You're already tracking this receipt number." };
 
-    // Trial guard: a receipt that already had a trial on another account ends this one's trial.
-    await createTrialService({ db, now }).guardReceiptDuringTrial(userId, input.receipt);
     const owner = await db.user.findUnique({ where: { id: userId }, select: { plan: true } });
     const plan = owner?.plan ?? "FREE";
     // Daily add limit: removing a case doesn't give the add back, so add/remove can't be looped.
@@ -320,6 +317,8 @@ export function createCaseService({
       if (!firm || !firmChecksAllowed(firm, t)) {
         return { status: "paused", message: "Your firm's free trial has ended. Choose a plan in Firm → Billing to turn checks back on." };
       }
+      const deleting = await db.deletionRequest.count({ where: { firmId: c.firmId, scope: "FIRM", status: { in: ["REQUESTED", "IN_PROGRESS"] } } });
+      if (deleting) return { status: "paused", message: "This workspace is scheduled for deletion, so its cases aren't checked. An Owner can cancel the deletion in Settings." };
     }
 
     // Kill switch, and never from a preview deployment (it shares the production database).

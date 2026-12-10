@@ -1182,3 +1182,12 @@ model LegalAcceptance {
 
   @@index([userId, acceptedAt])
 }
+
+/// A deleted account's sign-in id (no email, no other data), so a still-valid session token on
+/// another device can't recreate the account. Pruned after 90 days by the retention job.
+model DeletedAccount {
+  id        String   @id
+  deletedAt DateTime @default(now())
+
+  @@index([deletedAt])
+}

@@ -21,8 +21,15 @@ const SUPPORTED_LOCALES = new Set(["en", "es"]);
  * in sync if the email changes. Reads first so a normal request costs one
  * SELECT, not a write.
  */
+export class AccountDeletedError extends Error {
+  constructor() {
+    super("This account was deleted.");
+    this.name = "AccountDeletedError";
+  }
+}
+
 export async function ensureProfile(
-  db: Pick<PrismaClient, "user">,
+  db: Pick<PrismaClient, "user"> & Partial<Pick<PrismaClient, "deletedAccount">>,
   claims: AuthClaims,
   onCreate?: (user: User) => Promise<void>,
 ): Promise<User> {
@@ -34,6 +41,9 @@ export async function ensureProfile(
     if (existing.email === email) return existing;
     return db.user.update({ where: { id: claims.sub }, data: { email } });
   }
+
+  // A deleted account stays deleted, even if a session token on another device is still valid.
+  if (db.deletedAccount && (await db.deletedAccount.findUnique({ where: { id: claims.sub }, select: { id: true } }))) throw new AccountDeletedError();
 
   const meta = claims.user_metadata ?? {};
   const name = typeof meta.name === "string" && meta.name.trim() ? meta.name.trim().slice(0, 120) : null;
