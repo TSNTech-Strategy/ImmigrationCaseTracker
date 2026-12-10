@@ -39,7 +39,7 @@ describe.skipIf(!url)("stuck cases and deadlines", () => {
   const desk = createFirmUpdateService({ db, mailer, siteUrl: "https://casepingo.test", now });
   const alerts = createFirmAlertService({ db, now });
   const users: string[] = [];
-  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 on file" };
+  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 on file", attested: true as const };
 
   const mkUser = async (label: string) => {
     const u = await db.user.create({ data: { id: randomUUID(), email: `${label.toLowerCase()}-${randomUUID()}@test.dev`, name: label } });

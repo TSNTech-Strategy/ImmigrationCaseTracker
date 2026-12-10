@@ -166,7 +166,7 @@ export type CaseDetail = Omit<CaseSummary, "recentApprovalAt"> & {
   journeyShare?: JourneyShare | null;
 };
 export type AppConfig = {
-  consent: { version: string; options: { basis: "SELF" | "AUTHORIZED_BY_APPLICANT"; label: string; statement: string }[]; footnote: string };
+  consent: { version: string; options: { basis: "SELF" | "AUTHORIZED_BY_APPLICANT" | "LEGAL_GUARDIAN"; label: string; statement: string }[]; footnote: string };
   receiptHint: string;
   uscisCaseStatusUrl: string;
 };

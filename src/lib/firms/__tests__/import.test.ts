@@ -24,7 +24,7 @@ describe.skipIf(!url)("firm CSV import and filters", () => {
   const mailer: EmailDriver = { name: "console", send: async () => {} };
   const firms = createFirmService({ db, mailer, siteUrl: "https://casepingo.test", now });
   const users: string[] = [];
-  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 on file" };
+  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 on file", attested: true as const };
 
   const mkFirm = async (name: string) => {
     const id = randomUUID();

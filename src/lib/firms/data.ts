@@ -131,7 +131,12 @@ export function createFirmDataService({ db, store, now = () => new Date() }: { d
       try {
         const [docs, firm] = await Promise.all([db.firmDocument.findMany({ where: { firmId }, select: { storageKey: true } }), db.firm.findUnique({ where: { id: firmId }, select: { logoKey: true } })]);
         if (store) for (const key of [...docs.map((x) => x.storageKey), ...(firm?.logoKey ? [firm.logoKey] : [])]) await store.remove(key).catch(() => {});
-        await db.$transaction([db.trackedCase.deleteMany({ where: { firmId } }), db.firm.deleteMany({ where: { id: firmId } })]);
+        await db.$transaction([
+          // Consent records outlive a removed case, but not the firm.
+          db.caseConsent.deleteMany({ where: { accountKey: `f:${firmId}` } }),
+          db.trackedCase.deleteMany({ where: { firmId } }),
+          db.firm.deleteMany({ where: { id: firmId } }),
+        ]);
         await db.deletionRequest.update({ where: { id: d.id }, data: { status: "COMPLETED", completedAt: now(), notes: `Deleted ${docs.length} files` } });
         deleted++;
       } catch (err) {

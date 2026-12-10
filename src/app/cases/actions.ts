@@ -23,7 +23,7 @@ export async function addCaseAction(_prev: FormState, formData: FormData): Promi
     .object({
       receipt: z.string().trim().min(1, "Enter the receipt number from your USCIS notice."),
       nickname: z.string().trim().max(60, "Use 60 characters or fewer.").optional(),
-      basis: z.enum(["SELF", "AUTHORIZED_BY_APPLICANT"], { message: "Choose whose case this is." }),
+      basis: z.enum(["SELF", "AUTHORIZED_BY_APPLICANT", "LEGAL_GUARDIAN"], { message: "Choose whose case this is." }),
       consent: z.literal("on", { message: "Please confirm the statement to continue." }),
     })
     .safeParse({
@@ -38,7 +38,7 @@ export async function addCaseAction(_prev: FormState, formData: FormData): Promi
     return { fieldErrors, values };
   }
 
-  const result = await caseService().addCase(user.id, parsed.data);
+  const result = await caseService().addCase(user.id, { receipt: parsed.data.receipt, nickname: parsed.data.nickname, basis: parsed.data.basis, consent: true, channel: "web" });
   if (!result.ok) {
     return result.error === "invalid_receipt"
       ? { fieldErrors: { receipt: result.message }, values }

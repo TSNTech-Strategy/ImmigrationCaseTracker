@@ -38,7 +38,7 @@ describe.skipIf(!url)("firm tags", () => {
   const mailer: EmailDriver = { name: "console", send: async () => {} };
   const firms = createFirmService({ db, mailer, siteUrl: "https://casepingo.test", now });
   const users: string[] = [];
-  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2027-04-01" };
+  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2027-04-01", attested: true as const };
   let receiptN = 103500;
 
   const mkUser = async (label: string) => {

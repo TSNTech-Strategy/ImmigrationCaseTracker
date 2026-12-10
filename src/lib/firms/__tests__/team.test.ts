@@ -84,7 +84,7 @@ describe.skipIf(!url)("team and personal settings", () => {
     // A case assigned to the paralegal changes: the inbox item goes to them, and they get an email (approvals are on).
     const c = await svc.createClient(owner, { displayName: "Ana Ruiz" });
     if (!c.ok) throw new Error();
-    const added = await svc.addCase(owner, { clientId: c.clientId, receipt: "IOE0912499001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28", assigneeId: para });
+    const added = await svc.addCase(owner, { attested: true, clientId: c.clientId, receipt: "IOE0912499001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28", assigneeId: para });
     if (!added.ok) throw new Error(added.error);
     await team.savePreferences(other, { ...base, caseEmails: "all", caseEmailKinds: ["stop"] });
     const change = async (title: string) => {

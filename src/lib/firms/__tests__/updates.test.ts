@@ -52,7 +52,7 @@ describe.skipIf(!url)("firm status desk", () => {
     await db.firmMembership.create({ data: { firmId: f.firm.id, userId: staff, role: "STAFF" } });
     return { firmId: f.firm.id, owner, staff };
   };
-  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2027-05-01" };
+  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 signed 2027-05-01", attested: true as const };
   /** A client who agreed to Spanish email updates, with one tracked case. */
   const mkCase = async (userId: string, receipt = "EAC9999103402") => {
     const c = await svc.createClient(userId, { displayName: "María López", email: "maria@example.com", locale: "es", updatesConsent: true });

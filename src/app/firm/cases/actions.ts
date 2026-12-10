@@ -24,7 +24,7 @@ export async function addFirmCaseAction(_prev: FormState, formData: FormData): P
   if (formData.get("attest") !== "on") fieldErrors.attest = "Please confirm the statement to continue.";
   if (Object.keys(fieldErrors).length || !b.success) return { fieldErrors, values };
 
-  const r = await firmCaseService().addCase(user.id, { ...values, basis: b.data, assigneeId: values.assigneeId || null });
+  const r = await firmCaseService().addCase(user.id, { ...values, basis: b.data, assigneeId: values.assigneeId || null, attested: true });
   if (!r.ok) return r.field ? { fieldErrors: { [r.field]: r.error }, values } : { error: r.error, values };
   redirect(`/firm/cases/${r.caseId}?notice=added`);
 }

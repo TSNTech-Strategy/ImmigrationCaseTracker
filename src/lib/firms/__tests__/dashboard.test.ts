@@ -31,7 +31,7 @@ describe.skipIf(!url)("firm dashboard", () => {
   const dash = createFirmDashboardService({ db, now });
   const alerts = createFirmAlertService({ db, now });
   const users: string[] = [];
-  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 on file" };
+  const g28 = { basis: "LEGAL_REPRESENTATIVE" as const, evidenceRef: "G-28 on file", attested: true as const };
 
   beforeAll(() => {
     process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");

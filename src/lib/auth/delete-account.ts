@@ -28,6 +28,8 @@ export async function performAccountDeletion(requestId: string, userId: string):
   if (error && !/not.?found/i.test(error.message ?? "")) {
     return failed("Auth deletion failed; retry.", "We couldn't delete the sign-in account right now. The request is recorded.");
   }
+  // Consent records outlive a removed case, but not the account.
+  await prisma.caseConsent.deleteMany({ where: { accountKey: `u:${userId}` } });
   await prisma.user.deleteMany({ where: { id: userId } });
   await prisma.deletionRequest.update({ where: { id: requestId }, data: { status: "COMPLETED", completedAt: new Date(), notes: null } });
   return { ok: true };

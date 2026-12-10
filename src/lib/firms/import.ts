@@ -1,9 +1,10 @@
 import type { PrismaClient } from "@prisma/client";
+import { statementIdFor } from "@/lib/cases/consent-record";
 import { addLimits, addsToday, recordAddition } from "@/lib/cases/quota";
 import { parseCsv } from "@/lib/csv";
 import { isValidReceiptNumber, maskReceiptNumber, normalizeReceiptNumber } from "@/lib/receipt";
 import { protectReceipt, receiptDigestOf } from "@/lib/cases/receipt-store";
-import { FIRM_CONSENT_VERSION, type FirmConsentBasis } from "./consent";
+import { FIRM_CONSENT_VERSION, type FirmConsentBasis, firmStatement } from "./consent";
 import { findFirmContext, type FirmContext } from "./service";
 import { firmChecksAllowed } from "@/lib/billing/entitlements";
 import { normalizeTagName, tagKey } from "@/lib/cases/tags";
@@ -286,6 +287,7 @@ export function createFirmImportService({ db, now = () => new Date() }: { db: Pr
       );
     }
 
+    const statementId = await statementIdFor(db, { kind: "firm", basis: defaults.basis, version: FIRM_CONSENT_VERSION, text: firmStatement(defaults.basis) });
     try {
       const newTags = newTagsOf(p.rows);
       const newClientIds = await db.$transaction(
@@ -332,6 +334,9 @@ export function createFirmImportService({ db, now = () => new Date() }: { db: Pr
                     basis: defaults.basis,
                     source: "CSV_IMPORT",
                     statementVersion: FIRM_CONSENT_VERSION,
+                    statementId,
+                    accountKey: `f:${ctx.firm.id}`,
+                    receiptDigest: protectReceipt(r.receipt!).receiptDigest,
                     evidenceRef: r.evidenceRef,
                     grantedById: userId,
                     capturedAt: t,

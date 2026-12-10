@@ -81,7 +81,7 @@ describe.skipIf(!url)("document requests", () => {
     const ana = await svc.createClient(owner, { firstName: "Ana", lastName: "Ruiz", email: "ana@example.com", locale: "es" });
     const ben = await svc.createClient(owner, { displayName: "Ben Cho" });
     if (!ana.ok || !ben.ok) throw new Error();
-    const added = await svc.addCase(owner, { clientId: ana.clientId, receipt: "IOE0912395001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28", assigneeId: paralegal });
+    const added = await svc.addCase(owner, { attested: true, clientId: ana.clientId, receipt: "IOE0912395001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28", assigneeId: paralegal });
     if (!added.ok) throw new Error(added.error);
 
     expect(await reqs.create(outsider, { clientId: ana.clientId, title: "Docs", items: [{ label: "x" }] })).toMatchObject({ ok: false, field: "clientId" });

@@ -73,7 +73,7 @@ describe.skipIf(!url)("firm documents", () => {
     await db.firmMembership.createMany({ data: [{ firmId: f.firm.id, userId: staff, role: "STAFF" }, { firmId: f.firm.id, userId: staff2, role: "STAFF" }] });
     const c = await svc.createClient(owner, { displayName: "Ana Ruiz" });
     if (!c.ok) throw new Error();
-    const added = await svc.addCase(owner, { clientId: c.clientId, receipt: "IOE0912390001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
+    const added = await svc.addCase(owner, { attested: true, clientId: c.clientId, receipt: "IOE0912390001", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
     if (!added.ok) throw new Error(added.error);
 
     expect(await docs.upload(staff, { data: Buffer.alloc(0), name: "x.pdf" })).toMatchObject({ ok: false, field: "file" });
