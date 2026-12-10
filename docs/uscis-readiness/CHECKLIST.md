@@ -60,13 +60,13 @@
 
 ### 6. Deletion and retention: H6–H10, M15, M16
 
-- [ ] **Deleted accounts:** a tombstone, and every session revoked.
-- [ ] **Stripe:** cancel through Stripe and redact the customer.
-- [ ] **Account deletion can resume** after a partial failure.
-- [ ] **Firm file deletion retries** and stays open until storage is empty.
-- [ ] **Retention job** that enforces the documented periods.
-- [ ] **Trial receipt fingerprints removed** (decision 6).
-- [ ] **A firm's checks pause** during its 14-day deletion grace period.
+- [x] **Deleted accounts:** a tombstone, and every session revoked.
+- [x] **Stripe:** cancel through Stripe and redact the customer.
+- [x] **Account deletion can resume** after a partial failure.
+- [x] **Firm file deletion retries** and stays open until storage is empty.
+- [x] **Retention job** that enforces the documented periods.
+- [x] **Trial receipt fingerprints removed** (decision 6).
+- [x] **A firm's checks pause** during its 14-day deletion grace period.
 
 ### 7. Legal drafts for lawyer review: C5, M17, M20, M21, B5
 

@@ -36,10 +36,18 @@ describe.skipIf(!url)("billing", () => {
   // ---- Fake Stripe ---------------------------------------------------------
   const subs = new Map<string, Stripe.Subscription>();
   const sessions = new Map<string, Pick<Stripe.Checkout.Session, "customer" | "subscription" | "status">>();
-  const calls: { checkout: Stripe.Checkout.SessionCreateParams[]; customers: number; canceled: string[] } = { checkout: [], customers: 0, canceled: [] };
+  const calls: { checkout: Stripe.Checkout.SessionCreateParams[]; customers: number; canceled: string[]; deletedCustomers: string[] } = {
+    checkout: [],
+    customers: 0,
+    canceled: [],
+    deletedCustomers: [],
+  };
   let coupon: Partial<Stripe.Coupon> | null = { id: FOUNDING_COUPON_ID, valid: true, max_redemptions: 25, times_redeemed: 3 };
   const stripe: StripePort = {
-    customers: { create: async () => ({ id: `cus_${++calls.customers}_${randomUUID().slice(0, 6)}` }) },
+    customers: {
+      create: async () => ({ id: `cus_${++calls.customers}_${randomUUID().slice(0, 6)}` }),
+      del: async (id) => void calls.deletedCustomers.push(id),
+    },
     checkout: {
       sessions: {
         create: async (p) => (calls.checkout.push(p), { url: "https://checkout.stripe.test/s" }),
@@ -51,6 +59,7 @@ describe.skipIf(!url)("billing", () => {
       configurations: { list: async () => ({ data: [{ id: "bpc_ours", metadata: { casepingo: "true" } } as unknown as Stripe.BillingPortal.Configuration] }) },
     },
     subscriptions: {
+      list: async (p) => ({ data: [...subs.values()].filter((s) => s.customer === p.customer).map((s) => ({ id: s.id, status: calls.canceled.includes(s.id) ? "canceled" : s.status })) }),
       retrieve: async (id) => {
         const s = subs.get(id);
         if (!s) throw new Error("no such subscription");
@@ -299,8 +308,13 @@ describe.skipIf(!url)("billing", () => {
     const cus = (await db.user.findUniqueOrThrow({ where: { id: u } })).stripeCustomerId!;
     setSub("sub_del", { key: "casepingo_premium_month", status: "active", customer: cus, meta: { casepingoUserId: u } });
     await billing.handleEvent(subEvent("sub_del"));
-    expect(await billing.cancelForDeletedUser(u)).toEqual({ canceled: 1 });
-    expect(calls.canceled).toContain("sub_del");
+    // A second subscription Stripe has but our database never heard of (its webhook was lost).
+    setSub("sub_lost", { key: "casepingo_premium_year", status: "active", customer: cus, meta: { casepingoUserId: u } });
+    expect(await billing.cancelForDeletedUser(u)).toEqual({ canceled: 2 });
+    expect(calls.canceled).toEqual(expect.arrayContaining(["sub_del", "sub_lost"]));
+    // The Stripe customer is deleted too, and forgotten here.
+    expect(calls.deletedCustomers).toContain(cus);
+    expect((await db.user.findUniqueOrThrow({ where: { id: u } })).stripeCustomerId).toBeNull();
     expect(await billing.cancelForDeletedUser(u)).toEqual({ canceled: 0 });
   });
 });

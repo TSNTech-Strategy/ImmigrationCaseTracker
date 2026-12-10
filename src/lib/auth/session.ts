@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import { createSupabaseServerClient, createSupabaseTokenClient } from "@/lib/supabase/server";
 import { bearerToken } from "./paths";
-import { ensureProfile, isAdminEmail, needsSecondFactor, type AuthClaims } from "./profile";
+import { ensureProfile, isAdminEmail, needsSecondFactor, type AuthClaims, AccountDeletedError } from "./profile";
 import { createTrialService } from "@/lib/billing/trial";
 import { SITE } from "@/lib/site";
 import { lastSeenUpdate } from "./dormant";
@@ -39,6 +39,16 @@ export type SessionState =
 type Claims = AuthClaims & { aal?: string };
 
 async function stateFromClaims(claims: Claims): Promise<SessionState> {
+  try {
+    return await stateFromProfile(claims);
+  } catch (err) {
+    // The account was deleted: a leftover session token signs nobody in.
+    if (err instanceof AccountDeletedError) return { state: "none" };
+    throw err;
+  }
+}
+
+async function stateFromProfile(claims: Claims): Promise<SessionState> {
   const u = await ensureProfile(prisma, claims, async (created) => {
     // Both sign-up forms (web and app) require agreeing to the Terms and Privacy Policy. Record the
     // version the form actually showed; if it isn't the current one (an old app build), the person

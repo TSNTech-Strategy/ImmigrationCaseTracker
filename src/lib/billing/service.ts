@@ -19,7 +19,7 @@ import { firmPlusOpen } from "@/lib/plans";
 
 /** The slice of the Stripe client we use (the real client fits; tests pass a fake). */
 export type StripePort = {
-  customers: { create(p: Stripe.CustomerCreateParams): Promise<{ id: string }> };
+  customers: { create(p: Stripe.CustomerCreateParams): Promise<{ id: string }>; del(id: string): Promise<unknown> };
   checkout: {
     sessions: {
       create(p: Stripe.Checkout.SessionCreateParams): Promise<{ url: string | null }>;
@@ -33,6 +33,7 @@ export type StripePort = {
   subscriptions: {
     retrieve(id: string, p?: Stripe.SubscriptionRetrieveParams): Promise<Stripe.Subscription>;
     cancel(id: string, p?: Stripe.SubscriptionCancelParams): Promise<unknown>;
+    list(p: Stripe.SubscriptionListParams): Promise<{ data: Pick<Stripe.Subscription, "id" | "status">[] }>;
   };
   prices: { list(p?: Stripe.PriceListParams): Promise<{ data: Stripe.Price[] }> };
   coupons: { retrieve(id: string): Promise<Stripe.Coupon> };
@@ -321,13 +322,27 @@ export function createBillingService({ db, stripe, mailer, siteUrl, automaticTax
   }
 
   /** Account deletion: stop any Premium billing immediately (no further charges). */
+  /**
+   * Account deletion: cancel every subscription Stripe has for this person (not only the ones our
+   * database already knows about, in case a webhook hasn't arrived), then delete the Stripe customer.
+   * Stripe keeps the invoices it must keep by law; CasePingo keeps nothing.
+   */
   async function cancelForDeletedUser(userId: string) {
-    const subs = await db.subscription.findMany({ where: { userId, status: { notIn: ["canceled", "incomplete_expired"] } } });
-    for (const s of subs) {
-      await stripe.subscriptions.cancel(s.stripeSubscriptionId);
-      await db.subscription.update({ where: { id: s.id }, data: { status: "canceled", cancelAtPeriodEnd: false } });
+    const user = await db.user.findUnique({ where: { id: userId }, select: { stripeCustomerId: true } });
+    const ids = new Set((await db.subscription.findMany({ where: { userId, status: { notIn: ["canceled", "incomplete_expired"] } } })).map((s) => s.stripeSubscriptionId));
+    if (user?.stripeCustomerId) {
+      const live = await stripe.subscriptions.list({ customer: user.stripeCustomerId, status: "all", limit: 100 });
+      for (const s of live.data) if (s.status !== "canceled" && s.status !== "incomplete_expired") ids.add(s.id);
     }
-    return { canceled: subs.length };
+    for (const id of ids) await stripe.subscriptions.cancel(id);
+    await db.subscription.updateMany({ where: { userId, stripeSubscriptionId: { in: [...ids] } }, data: { status: "canceled", cancelAtPeriodEnd: false } });
+    if (user?.stripeCustomerId) {
+      await stripe.customers.del(user.stripeCustomerId).catch((err: { code?: string; statusCode?: number }) => {
+        if (err?.statusCode !== 404 && err?.code !== "resource_missing") throw err;
+      });
+      await db.user.update({ where: { id: userId }, data: { stripeCustomerId: null } });
+    }
+    return { canceled: ids.size };
   }
 
   /** Daily: apply the grace-period end for past-due subscriptions (no Stripe event marks it). */
