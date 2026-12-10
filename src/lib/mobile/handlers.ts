@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { recordLegalAcceptance } from "@/lib/legal/acceptance";
 import { INSIGHTS_OPT_IN_TEXT, setInsightsOptIn } from "@/lib/insights-consent";
 import { isUscisLive } from "@/lib/launch";
 import { z } from "zod";
@@ -134,10 +135,7 @@ export function createMobileApi({
 
   /** The user accepts the current Terms and Privacy Policy (SITE.legalVersion). */
   async function acceptLegal(userId: string): Promise<ApiResult> {
-    await db.user.update({ where: { id: userId }, data: { legalAcceptedVersion: SITE.legalVersion, legalAcceptedAt: now() } });
-    await db.auditLog.create({
-      data: { actorUserId: userId, action: "legal.accepted", targetType: "User", targetId: userId, metadata: { version: SITE.legalVersion, via: "app" } },
-    });
+    await recordLegalAcceptance(db, userId, SITE.legalVersion, "accept_app", now());
     return me(userId);
   }
 
@@ -159,6 +157,8 @@ export function createMobileApi({
   function config(): ApiResult {
     return ok({
       consent: { version: CONSENT_STATEMENT_VERSION, options: INDIVIDUAL_CONSENT_OPTIONS, footnote: CONSENT_FOOTNOTE },
+      // The Terms and Privacy Policy version the sign-up screen is agreeing to.
+      legal: { version: SITE.legalVersion },
       receiptHint: "3 letters and 10 digits, from the top of your USCIS receipt notice (Form I-797C).",
       uscisCaseStatusUrl: "https://egov.uscis.gov/",
     });

@@ -100,6 +100,7 @@ model User {
   assistantUsage         AssistantUsage[]
   caseTags               CaseTag[]
   checklistChecks        ChecklistCheck[]
+  legalAcceptances    LegalAcceptance[]
 }
 
 model NotificationPreference {
@@ -1166,4 +1167,18 @@ model CaseAddition {
 
   @@index([accountKey, at])
   @@index([receiptDigest, at])
+}
+
+/// Every time a person accepted the Terms and Privacy Policy (version, when, where). Kept for the
+/// life of the account (the audit log is pruned after 12 months) and deleted with it.
+model LegalAcceptance {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version    String
+  /// signup_web | signup_app | accept_web | accept_app
+  source     String
+  acceptedAt DateTime @default(now())
+
+  @@index([userId, acceptedAt])
 }
