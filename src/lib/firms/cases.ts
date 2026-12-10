@@ -214,9 +214,14 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
     });
     if (!client) return null;
     const { dateOfBirthEnc, aNumberEnc, ...rest } = client;
-    const sensitive = readSensitive({ dateOfBirthEnc, aNumberEnc });
+    // Staff see the last four A-Number digits only (on the page); Owners and Admins see the full
+    // values, and each time they do it's recorded in the activity log.
+    const canSeeSensitive = isManager(ctx.membership.role);
+    const sensitive = canSeeSensitive ? readSensitive({ dateOfBirthEnc, aNumberEnc }) : { dateOfBirth: null, aNumber: null };
+    if (canSeeSensitive && (dateOfBirthEnc || aNumberEnc)) await audit(ctx, "client.sensitive_viewed", "Client", client.id);
     return {
       ctx,
+      canSeeSensitive,
       client: {
         ...rest,
         dateOfBirth: sensitive.dateOfBirth,
@@ -246,9 +251,11 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
     const updatesConsentAt = input.updatesConsent === undefined ? before.updatesConsentAt : input.updatesConsent ? (before.updatesConsentAt ?? now()) : null;
     // Fields a form didn't send (imports, older forms) keep their stored values.
     const prior = readSensitive(before);
+    // Staff can't change (or clear) the date of birth or A-Number: they never see them.
+    const staff = !isManager(ctx.membership.role);
     const sensitive: CleanSensitive = {
-      dateOfBirth: input.dateOfBirth === undefined ? prior.dateOfBirth : v.sensitive.dateOfBirth,
-      aNumber: input.aNumber === undefined ? prior.aNumber : v.sensitive.aNumber,
+      dateOfBirth: staff || input.dateOfBirth === undefined ? prior.dateOfBirth : v.sensitive.dateOfBirth,
+      aNumber: staff || input.aNumber === undefined ? prior.aNumber : v.sensitive.aNumber,
     };
     const keep = <K extends "firstName" | "lastName" | "countryOfBirth" | "citizenship">(k: K) => (input[k] === undefined ? before[k] : v.data[k]);
     const data: CleanClient = { ...v.data, firstName: keep("firstName"), lastName: keep("lastName"), countryOfBirth: keep("countryOfBirth"), citizenship: keep("citizenship") };
@@ -371,6 +378,8 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
 
     // The attestation is required here too, not only in the form.
     if ((input as { attested?: unknown }).attested !== true) return fail("Please confirm the statement to continue.", "attest");
+    // Only an Owner or Admin may attest that the firm represents the client (or has consent).
+    if (!isManager(ctx.membership.role)) return fail("Only an Owner or Admin can add a case, because adding one confirms the firm is authorized to track it.", "attest");
     const evidenceRef = input.evidenceRef.trim().slice(0, 200);
     if (evidenceRef.length < 3) return fail("Describe the consent evidence you have on file.", "evidenceRef");
 
@@ -429,6 +438,7 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
                 receiptDigest: receipt.receiptDigest,
                 evidenceRef,
                 grantedById: userId,
+                grantedByRole: ctx.membership.role,
               },
             },
           },
@@ -547,6 +557,7 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
   async function recordConsent(userId: string, caseId: string, basis: FirmConsentBasis, evidenceRefInput: string): Promise<{ ok: true } | Fail> {
     const ctx = await ctxOf(userId);
     if (!ctx) return fail("You're not part of a firm workspace.");
+    if (!isManager(ctx.membership.role)) return fail("Only an Owner or Admin can record consent for a case.");
     const evidenceRef = evidenceRefInput.trim().slice(0, 200);
     if (evidenceRef.length < 3) return fail("Describe the consent evidence you have on file.", "evidenceRef");
     const c = await db.trackedCase.findFirst({ where: { id: caseId, firmId: ctx.firm.id }, select: { id: true, receiptDigest: true } });
@@ -566,6 +577,7 @@ export function createFirmCaseService({ db, cases, now = () => new Date() }: Fir
           receiptDigest: c.receiptDigest,
           evidenceRef,
           grantedById: userId,
+          grantedByRole: ctx.membership.role,
           capturedAt: t,
         },
       }),

@@ -89,7 +89,7 @@ describe.skipIf(!url)("firm status desk", () => {
 
   it("puts changes (not the first status) in Updates and emails the client per the firm's setting, once", async () => {
     const a = await mkFirm("D1");
-    const { clientId, caseId } = await mkCase(a.staff);
+    const { clientId, caseId } = await mkCase(a.owner);
     const first = await db.caseStatusEvent.findFirstOrThrow({ where: { caseId } });
     expect(await desk.recordStatusChange(first.id)).toEqual({ updateId: null });
 
@@ -166,7 +166,7 @@ describe.skipIf(!url)("firm status desk", () => {
     const a = await mkFirm("D3");
     const b = await mkFirm("D3b");
     const outsider = await mkUser("D3-outsider");
-    const { caseId } = await mkCase(a.staff, "EAC9999103404");
+    const { caseId } = await mkCase(a.owner, "EAC9999103404");
     const { updateId } = await desk.recordStatusChange(await moved(caseId, "Case Was Transferred And A New Office Has Jurisdiction"));
     const id = updateId!;
 
@@ -194,7 +194,7 @@ describe.skipIf(!url)("firm status desk", () => {
   it("serves the client's status page from a signed link that can be replaced or turned off", async () => {
     const a = await mkFirm("D4");
     const b = await mkFirm("D4b");
-    const { clientId, caseId } = await mkCase(a.staff, "EAC9999103405");
+    const { clientId, caseId } = await mkCase(a.owner, "EAC9999103405");
     await moved(caseId, "Interview Was Scheduled");
     expect(await desk.setPortal(b.owner, clientId, "on")).toMatchObject({ ok: false });
     const v1 = (await db.client.findUniqueOrThrow({ where: { id: clientId } })).portalVersion;

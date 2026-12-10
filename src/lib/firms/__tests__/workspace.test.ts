@@ -83,7 +83,7 @@ describe.skipIf(!url)("firm workspace", () => {
     // A form that doesn't send the sensitive fields leaves them alone; changes are logged by name only.
     expect(await svc.updateClient(a.staff, c.clientId, { firstName: "Ana", lastName: "Ruiz Gómez", email: "ana@example.com", phone: "+1 555 010 0199", locale: "es" })).toEqual({ ok: true });
     expect((await svc.getClient(a.owner, c.clientId))!.client).toMatchObject({ aNumber: "A123-456-789", dateOfBirth: "1990-04-21", email: "ana@example.com" });
-    expect(await svc.updateClient(a.staff, c.clientId, { firstName: "Ana", lastName: "Ruiz Gómez", email: "ana@example.com", phone: "+1 555 010 0199", locale: "es", aNumber: "", dateOfBirth: "1990-04-22" })).toEqual({ ok: true });
+    expect(await svc.updateClient(a.owner, c.clientId, { firstName: "Ana", lastName: "Ruiz Gómez", email: "ana@example.com", phone: "+1 555 010 0199", locale: "es", aNumber: "", dateOfBirth: "1990-04-22" })).toEqual({ ok: true });
     const logs = await db.auditLog.findMany({ where: { firmId: a.firmId, action: "client.updated" }, orderBy: { createdAt: "asc" } });
     expect(logs.map((l) => (l.metadata as { fields: string[] }).fields)).toEqual([["email"], ["date of birth", "A-Number"]]);
     expect(JSON.stringify(logs)).not.toMatch(/1990|6789/);
@@ -107,13 +107,15 @@ describe.skipIf(!url)("firm workspace", () => {
       if (!r.ok) return r;
       return { ok: true as const, assigneeId: (await db.trackedCase.findUniqueOrThrow({ where: { id: r.caseId } })).assigneeId, caseId: r.caseId };
     };
-    expect(await add(a.staff, "IOE0912350001")).toMatchObject({ assigneeId: a.staff });
-    expect(await add(a.staff, "IOE0912350002", outsider)).toMatchObject({ ok: false, field: "assigneeId" });
+    // Only Owners and Admins add cases (adding attests the firm's authorization); Staff can't.
+    expect(await add(a.staff, "IOE0912350009")).toMatchObject({ ok: false, field: "attest" });
+    expect(await add(a.owner, "IOE0912350001", a.staff)).toMatchObject({ assigneeId: a.staff });
+    expect(await add(a.owner, "IOE0912350002", outsider)).toMatchObject({ ok: false, field: "assigneeId" });
     expect(await firms.saveGeneral(a.staff, { name: "X Firm", timeZone: "America/Chicago", defaultAssigneeId: a.owner })).toMatchObject({ ok: false });
     expect(await firms.saveGeneral(a.owner, { name: "Firm Assign", timeZone: "Mars/Base", defaultAssigneeId: null })).toMatchObject({ ok: false, field: "timeZone" });
     expect(await firms.saveGeneral(a.owner, { name: "Firm Assign LLP", timeZone: "America/Chicago", defaultAssigneeId: a.owner })).toEqual({ ok: true });
     expect(await db.auditLog.findFirst({ where: { firmId: a.firmId, action: "firm.settings" } })).toMatchObject({ metadata: { fields: ["name", "time zone", "default assignee"] } });
-    const second = await add(a.staff, "IOE0912350003");
+    const second = await add(a.owner, "IOE0912350003");
     expect(second).toMatchObject({ assigneeId: a.owner }); // the firm's default
     const third = await add(a.owner, "IOE0912350004", a.staff);
     expect(third).toMatchObject({ assigneeId: a.staff });

@@ -257,6 +257,8 @@ model Client {
   /// The client's status page link works only while enabled; a new version makes earlier links stop working.
   portalEnabled    Boolean   @default(false)
   portalVersion    Int       @default(1)
+  /// When the current status page link was issued or renewed; links stop working 90 days later.
+  portalIssuedAt   DateTime?
   createdById      String?
   createdBy        User?     @relation("ClientCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   archivedAt       DateTime?
@@ -424,6 +426,8 @@ model CaseConsent {
   statement        ConsentStatement? @relation(fields: [statementId], references: [id])
   /// Firm cases: reference to consent evidence on file (no documents stored here).
   evidenceRef      String?
+  /// Firm cases: the attesting person's role at the time (OWNER or ADMIN).
+  grantedByRole    String?
   grantedById      String?
   grantedBy        User?         @relation("ConsentGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
   capturedAt       DateTime      @default(now())

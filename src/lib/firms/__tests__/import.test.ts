@@ -98,7 +98,9 @@ describe.skipIf(!url)("firm CSV import and filters", () => {
 
     const rows = await db.trackedCase.findMany({ where: { firmId: a.firmId }, include: { consents: true, client: true }, orderBy: { nickname: "asc" } });
     expect(rows.map((c) => [c.nickname, c.client!.displayName, c.client!.externalRef])).toEqual([["I-485", "Ana Ruiz", "R-1"], ["I-765", "Ana Ruiz", "R-1"]]);
-    expect(rows.map((c) => c.consents[0].evidenceRef)).toEqual(["Engagement letter 2027-04-01", "Written consent on file"]);
+    // The row's own evidence, or the file's statement plus that client's reference.
+    expect(rows.map((c) => c.consents[0].evidenceRef)).toEqual(["Engagement letter 2027-04-01", "Written consent on file (R-1)"]);
+    expect(rows.every((c) => c.consents[0].grantedByRole === "OWNER")).toBe(true);
     expect(rows.every((c) => c.consents[0].source === "CSV_IMPORT" && c.consents[0].basis === "AUTHORIZED_BY_APPLICANT")).toBe(true);
     expect(rows.every((c) => c.receiptEncrypted && !c.receiptEncrypted.includes("9999"))).toBe(true);
     const due = await findDueCaseIds(db, clock);

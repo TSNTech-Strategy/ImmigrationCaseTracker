@@ -49,7 +49,7 @@ function CountrySelect({ name, label, value, countries, error, blank }: { name: 
   );
 }
 
-function ClientFields({ state, initial, countries }: { state: FormState; initial?: ClientValues; countries: Country[] }) {
+function ClientFields({ state, initial, countries, canSeeSensitive = true }: { state: FormState; initial?: ClientValues; countries: Country[]; canSeeSensitive?: boolean }) {
   const v = (k: Exclude<keyof ClientValues, "updatesConsent">) => state.values?.[k] ?? initial?.[k] ?? "";
   const consent = state.values ? state.values.updatesConsent === "1" : (initial?.updatesConsent ?? false);
   const err = state.fieldErrors ?? {};
@@ -60,9 +60,13 @@ function ClientFields({ state, initial, countries }: { state: FormState; initial
           <Field label="First name" name="firstName" required autoComplete="off" defaultValue={v("firstName")} error={err.firstName ?? err.displayName} />
           <Field label="Last name" name="lastName" required autoComplete="off" defaultValue={v("lastName")} error={err.lastName} />
         </div>
-        <div className="sm:w-1/2 sm:pr-2">
-          <Field label="Date of birth (optional)" name="dateOfBirth" type="date" defaultValue={v("dateOfBirth")} error={err.dateOfBirth} hint="Stored encrypted." />
-        </div>
+        {canSeeSensitive ? (
+          <div className="sm:w-1/2 sm:pr-2">
+            <Field label="Date of birth (optional)" name="dateOfBirth" type="date" defaultValue={v("dateOfBirth")} error={err.dateOfBirth} hint="Stored encrypted." />
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--muted)]">Date of birth and A-Number: only Owners and Admins can see or change them.</p>
+        )}
       </Section>
       <Section title="Origin">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -94,7 +98,9 @@ function ClientFields({ state, initial, countries }: { state: FormState; initial
       </Section>
       <Section title="Optional">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="A-Number" name="aNumber" autoComplete="off" spellCheck={false} placeholder="A123-456-789" defaultValue={v("aNumber")} error={err.aNumber} hint="Stored encrypted; lists show only the last 4 digits." />
+          {canSeeSensitive && (
+            <Field label="A-Number" name="aNumber" autoComplete="off" spellCheck={false} placeholder="A123-456-789" defaultValue={v("aNumber")} error={err.aNumber} hint="Stored encrypted; lists show only the last 4 digits." />
+          )}
           <Field label="Your reference" name="externalRef" maxLength={60} autoComplete="off" placeholder="e.g. matter number" defaultValue={v("externalRef")} error={err.externalRef} />
         </div>
       </Section>
@@ -115,13 +121,13 @@ export function CreateClientForm({ countries }: { countries: Country[] }) {
   );
 }
 
-export function EditClientForm({ clientId, initial, countries }: { clientId: string; initial: ClientValues; countries: Country[] }) {
+export function EditClientForm({ clientId, initial, countries, canSeeSensitive }: { clientId: string; initial: ClientValues; countries: Country[]; canSeeSensitive: boolean }) {
   const [state, action] = useActionState<FormState, FormData>(updateClientAction, {});
   return (
     <form action={action} className="flex flex-col gap-5" noValidate>
       <FormMessage state={state} />
       <input type="hidden" name="clientId" value={clientId} />
-      <ClientFields state={state} initial={initial} countries={countries} />
+      <ClientFields state={state} initial={initial} countries={countries} canSeeSensitive={canSeeSensitive} />
       <div>
         <SubmitButton pendingText="Saving…">Save changes</SubmitButton>
       </div>

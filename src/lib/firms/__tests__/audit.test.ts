@@ -51,7 +51,7 @@ describe.skipIf(!url)("firm activity log", () => {
 
     const client = await svc.createClient(staff, { displayName: "Maria Lopez", email: "maria@example.com" });
     if (!client.ok) throw new Error();
-    const c = await svc.addCase(staff, { attested: true, clientId: client.clientId, receipt: "EAC9999103402", nickname: "I-130", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
+    const c = await svc.addCase(owner, { attested: true, clientId: client.clientId, receipt: "EAC9999103402", nickname: "I-130", basis: "LEGAL_REPRESENTATIVE", evidenceRef: "G-28" });
     if (!c.ok) throw new Error();
     await svc.withdrawConsent(staff, c.caseId);
     await firms.changeRole(owner, sm.id, "ADMIN");
@@ -66,7 +66,7 @@ describe.skipIf(!url)("firm activity log", () => {
     if (!r) throw new Error();
     const text = r.entries.map((e) => `${e.actor}: ${e.description}`);
     expect(text).toContain("staff: Added client Maria Lopez");
-    expect(text).toContain("staff: Added case EAC*******402 (I-130): We represent this client (Form G-28 on file)");
+    expect(text).toContain("owner: Added case EAC*******402 (I-130): We represent this client (Form G-28 on file)");
     expect(text).toContain("staff: Withdrew consent for case EAC*******402 (I-130), so checks stopped");
     expect(text).toContain("owner: Changed staff's role from Staff to Admin");
     expect(text.at(-1)).toBe("owner: Created the firm workspace");

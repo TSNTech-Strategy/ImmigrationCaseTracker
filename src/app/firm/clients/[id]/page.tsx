@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PORTAL_LINK_DAYS } from "@/lib/firms/portal";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
@@ -21,11 +22,12 @@ const NOTICES: Record<string, string> = {
   created: "Client added. Now add their case.",
   portal_on: "Status page turned on. Copy the link and send it to your client.",
   portal_new: "New link made. The old link no longer works.",
+  portal_renew: "Link renewed. It works for another 90 days.",
   portal_off: "Status page turned off. The link no longer works.",
 };
 const ERRORS: Record<string, string> = { portal_error: "That didn't work. Try again." };
 
-function PortalButton({ clientId, portal, children, primary }: { clientId: string; portal: "on" | "off" | "new"; children: string; primary?: boolean }) {
+function PortalButton({ clientId, portal, children, primary }: { clientId: string; portal: "on" | "off" | "new" | "renew"; children: string; primary?: boolean }) {
   return (
     <form action={setClientPortalAction}>
       <input type="hidden" name="clientId" value={clientId} />
@@ -198,6 +200,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/f
           clientId={client.id}
           initial={initialValues(client)}
           countries={COUNTRIES}
+          canSeeSensitive={data.canSeeSensitive}
         />
         {client.updatesConsentAt && (
           <p className="text-xs text-[var(--muted)]">
@@ -216,10 +219,28 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/f
         {portalUrl ? (
           <>
             <CopyLink url={portalUrl} label="Link to send your client" />
+            {(() => {
+              const until = client.portalIssuedAt ? new Date(client.portalIssuedAt.getTime() + PORTAL_LINK_DAYS * 86_400_000) : null;
+              const expired = !until || until <= new Date();
+              return (
+                <p className={`text-sm ${expired ? "text-[var(--danger)]" : "text-[var(--muted)]"}`}>
+                  {expired ? (
+                    "This link has expired, so your client can't open it. Renew it to send it again."
+                  ) : (
+                    <>
+                      Works until <LocalTime iso={until.toISOString()} />. Links last {PORTAL_LINK_DAYS} days; renew to keep the same link.
+                    </>
+                  )}
+                </p>
+              );
+            })()}
             <div className="flex flex-wrap gap-2">
               <a href={portalUrl} target="_blank" rel="noopener noreferrer" className="rounded-md border border-[var(--border)] px-4 py-2 text-sm font-medium hover:border-[var(--accent)]">
                 Open the page
               </a>
+              <PortalButton clientId={client.id} portal="renew">
+                Renew for 90 days
+              </PortalButton>
               <PortalButton clientId={client.id} portal="new">
                 Make a new link
               </PortalButton>

@@ -70,7 +70,7 @@ describe.skipIf(!url)("firm clients and cases", () => {
     const outsider = await mkUser("outsider");
     expect(await svc.createClient(a.staff, { displayName: " " })).toMatchObject({ ok: false, field: "displayName" });
     expect(await svc.createClient(a.staff, { displayName: "X Y", email: "nope" })).toMatchObject({ ok: false, field: "email" });
-    const clientId = await mkClient(a.staff);
+    const clientId = await mkClient(a.owner);
 
     expect((await svc.listClients(a.owner))!.clients.map((c) => c.id)).toEqual([clientId]);
     expect((await svc.listClients(b.owner))!.clients).toEqual([]);
@@ -94,22 +94,24 @@ describe.skipIf(!url)("firm clients and cases", () => {
   it("adds a firm case with a G-28 attestation, checks it once, and blocks duplicates per firm", async () => {
     const a = await mkFirm("A2");
     const b = await mkFirm("B2");
-    const clientA = await mkClient(a.staff);
+    const clientA = await mkClient(a.owner);
     const clientB = await mkClient(b.owner);
 
-    expect(await svc.addCase(a.staff, { clientId: clientA, receipt: "EAC9999103402", ...g28, evidenceRef: " " })).toMatchObject({ ok: false, field: "evidenceRef" });
-    expect(await svc.addCase(a.staff, { clientId: clientB, receipt: "EAC9999103402", ...g28 })).toMatchObject({ ok: false, field: "clientId" });
-    expect(await svc.addCase(a.staff, { clientId: clientA, receipt: "NOPE", ...g28 })).toMatchObject({ ok: false, field: "receipt" });
+    expect(await svc.addCase(a.owner, { clientId: clientA, receipt: "EAC9999103402", ...g28, evidenceRef: " " })).toMatchObject({ ok: false, field: "evidenceRef" });
+    expect(await svc.addCase(a.owner, { clientId: clientB, receipt: "EAC9999103402", ...g28 })).toMatchObject({ ok: false, field: "clientId" });
+    expect(await svc.addCase(a.owner, { clientId: clientA, receipt: "NOPE", ...g28 })).toMatchObject({ ok: false, field: "receipt" });
     expect(calls).toEqual([]);
 
-    const r = await svc.addCase(a.staff, { clientId: clientA, receipt: "eac 9999103402", nickname: "I-130", ...g28 });
+    const r = await svc.addCase(a.owner, { clientId: clientA, receipt: "eac 9999103402", nickname: "I-130", ...g28 });
     if (!r.ok) throw new Error(r.error);
     expect(r.check.status).toBe("updated");
     expect(calls).toEqual(["EAC9999103402"]);
     const c = await db.trackedCase.findUniqueOrThrow({ where: { id: r.caseId }, include: { consents: true } });
-    expect(c).toMatchObject({ firmId: a.firmId, ownerUserId: null, clientId: clientA, addedById: a.staff, receiptMasked: "EAC*******402" });
+    expect(c).toMatchObject({ firmId: a.firmId, ownerUserId: null, clientId: clientA, addedById: a.owner, receiptMasked: "EAC*******402" });
     expect(c.consents).toHaveLength(1);
-    expect(c.consents[0]).toMatchObject({ basis: "LEGAL_REPRESENTATIVE", source: "FIRM_ATTESTATION", evidenceRef: "G-28 signed 2027-03-01", grantedById: a.staff });
+    expect(c.consents[0]).toMatchObject({ basis: "LEGAL_REPRESENTATIVE", source: "FIRM_ATTESTATION", evidenceRef: "G-28 signed 2027-03-01", grantedById: a.owner, grantedByRole: "OWNER" });
+    // Staff can't attest for the firm.
+    expect(await svc.addCase(a.staff, { clientId: clientA, receipt: "EAC9999103403", ...g28 })).toMatchObject({ ok: false, field: "attest" });
     expect(await db.auditLog.count({ where: { firmId: a.firmId, action: "case.created", targetId: c.id } })).toBe(1);
 
     expect(await svc.addCase(a.owner, { clientId: clientA, receipt: "EAC9999103402", ...g28 })).toMatchObject({ ok: false, field: "receipt" });
@@ -134,7 +136,7 @@ describe.skipIf(!url)("firm clients and cases", () => {
     const a = await mkFirm("A4");
     const b = await mkFirm("B4");
     const outsider = await mkUser("out4");
-    const r = await svc.addCase(a.staff, { clientId: await mkClient(a.staff), receipt: "EAC9999103402", ...g28 });
+    const r = await svc.addCase(a.owner, { clientId: await mkClient(a.owner), receipt: "EAC9999103402", ...g28 });
     if (!r.ok) throw new Error();
     clock = new Date(clock.getTime() + 3600_000);
 
@@ -157,7 +159,7 @@ describe.skipIf(!url)("firm clients and cases", () => {
 
   it("refreshes with the shared cooldown; withdrawn consent stops all checks until recorded again", async () => {
     const a = await mkFirm("A5");
-    const r = await svc.addCase(a.staff, { clientId: await mkClient(a.staff), receipt: "EAC9999103402", ...g28 });
+    const r = await svc.addCase(a.owner, { clientId: await mkClient(a.owner), receipt: "EAC9999103402", ...g28 });
     if (!r.ok) throw new Error();
     expect((await svc.refreshCase(a.owner, r.caseId)).status).toBe("cooldown");
     clock = new Date(clock.getTime() + 11 * 60_000);
@@ -180,7 +182,7 @@ describe.skipIf(!url)("firm clients and cases", () => {
 
   it("lets only an Owner or Admin remove a firm case", async () => {
     const a = await mkFirm("A6");
-    const r = await svc.addCase(a.staff, { clientId: await mkClient(a.staff), receipt: "EAC9999103402", ...g28 });
+    const r = await svc.addCase(a.owner, { clientId: await mkClient(a.owner), receipt: "EAC9999103402", ...g28 });
     if (!r.ok) throw new Error();
     expect(await svc.removeCase(a.staff, r.caseId)).toMatchObject({ ok: false, error: expect.stringContaining("Owner or Admin") });
     expect(await svc.removeCase(a.owner, r.caseId)).toEqual({ ok: true });
@@ -190,6 +192,8 @@ describe.skipIf(!url)("firm clients and cases", () => {
 
   it("emails the member who added a firm case, or the Owners once they've left", async () => {
     const a = await mkFirm("A7");
+    // The person who adds a case (an Admin: Staff can't attest) gets its emails.
+    await db.firmMembership.updateMany({ where: { firmId: a.firmId, userId: a.staff }, data: { role: "ADMIN" } });
     const r = await svc.addCase(a.staff, { clientId: await mkClient(a.staff), receipt: "EAC9999103402", ...g28 });
     if (!r.ok) throw new Error();
     const moved = async (title: string) => {
