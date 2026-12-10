@@ -204,7 +204,9 @@ describe.skipIf(!url)("case service", () => {
     expect(r.check).toMatchObject({ status: "failed", message: expect.stringMatching(/unavailable right now/) });
     const c = await db.trackedCase.findUniqueOrThrow({ where: { id: r.caseId } });
     expect(c).toMatchObject({ lastCheckOutcome: "server", lastCheckHttpStatus: 503, lastCheckUscisMessage: null, consecutiveFailures: 1 });
-    expect(c.nextCheckAt!.getTime() - clock.getTime()).toBe(3600_000);
+    // About an hour (±10% spread).
+    expect(c.nextCheckAt!.getTime() - clock.getTime()).toBeGreaterThanOrEqual(0.9 * 3600_000);
+    expect(c.nextCheckAt!.getTime() - clock.getTime()).toBeLessThanOrEqual(1.1 * 3600_000);
   });
 
   it("shows, stores and logs USCIS's own error message, receipt masked", async () => {

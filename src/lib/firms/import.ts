@@ -91,7 +91,8 @@ export const IMPORT_TEMPLATE =
 
 /** Every receipt number in a piece of text ("EAC 99 991-03402, IOE0912345678" → two), normalized. */
 export function receiptsInText(text: string): string[] {
-  const found = text.toUpperCase().match(/\b[A-Z]{3}[\s-]*(?:\d[\s-]*){9}\d\b/g) ?? [];
+  // Both formats USCIS accepts: 3 letters and 10 digits, or 3 letters, "*" and 9 digits.
+  const found = text.toUpperCase().match(/\b[A-Z]{3}(?:[\s-]*(?:\d[\s-]*){9}\d|\*\d{9})\b/g) ?? [];
   return [...new Set(found.map(normalizeReceiptNumber))].filter(isValidReceiptNumber);
 }
 

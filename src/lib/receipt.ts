@@ -1,8 +1,9 @@
 // USCIS receipt numbers: three letters (the service center / office code,
 // e.g. EAC, WAC, LIN, SRC, NBC, MSC, IOE) followed by ten digits.
 
-// DEMO 1c: format check (3 letters + 10 digits) and clean-up before anything is sent.
-const RECEIPT_RE = /^[A-Z]{3}\d{10}$/;
+// DEMO 1c: format check and clean-up before anything is sent. USCIS's spec (swagger_3.yaml) accepts
+// two formats: 3 letters and 10 digits (EAC9999103402), or 3 letters, "*" and 9 digits.
+const RECEIPT_RE = /^[A-Z]{3}(?:\d{10}|\*\d{9})$/;
 
 /** Uppercase and strip spaces / dashes people paste in ("eac-99 9910 3402"). */
 export function normalizeReceiptNumber(input: string): string {

@@ -29,9 +29,16 @@ export function cooldownRemainingMs(lastCheckedAt: Date | null, now: Date): numb
 }
 
 /** Backoff after consecutive failures: 1h, 2h, 4h … capped at 24h. */
-export function nextCheckAfterFailure(now: Date, consecutiveFailures: number): Date {
+/**
+ * After a failed check: 1, 2, 4… hours (up to a day), spread by ±10% so failed checks don't all
+ * retry at once, and never sooner than USCIS's Retry-After (sent with 429 and 503).
+ */
+export function nextCheckAfterFailure(now: Date, consecutiveFailures: number, opts: { retryAfterSeconds?: number | null; random?: () => number } = {}): Date {
   const hours = Math.min(24, 2 ** Math.max(0, consecutiveFailures - 1));
-  return new Date(now.getTime() + hours * 60 * 60 * 1000);
+  const spread = 0.9 + (opts.random ?? Math.random)() * 0.2;
+  const backoff = hours * 60 * 60 * 1000 * spread;
+  const retryAfter = (opts.retryAfterSeconds ?? 0) * 1000;
+  return new Date(now.getTime() + Math.round(Math.max(backoff, retryAfter)));
 }
 
 /**
@@ -46,10 +53,18 @@ export function checkFailureMessage(kind: UscisErrorKind | string, httpStatus?: 
       // sends them to its Contact Center, so we do too.
       return "USCIS doesn't recognize this receipt number. Check it against your USCIS notice. If it's correct, call the USCIS Contact Center at 1-800-375-5283.";
     case "bad_request":
+      // 422 is USCIS's answer for a badly formed receipt number; any other 4xx is a problem with our request.
+      return httpStatus && httpStatus !== 422
+        ? "USCIS couldn't process our request for this case. This is on our side; we've logged it and will try again."
+        : "This receipt number isn't in USCIS's format: 3 letters followed by 10 digits, as printed on your notice.";
     case "invalid_receipt":
       return "This receipt number isn't in USCIS's format: 3 letters followed by 10 digits, as printed on your notice.";
     case "auth":
-      return "CasePingo couldn't sign in to USCIS. This is on our side, and we'll try again automatically.";
+      return httpStatus === 403
+        ? "USCIS didn't allow CasePingo's request. This is on our side, and we'll try again automatically."
+        : "CasePingo couldn't sign in to USCIS. This is on our side, and we'll try again automatically.";
+    case "bad_response":
+      return "USCIS answered, but not in the form we expected. We've logged it and will try again automatically.";
     case "rate_limited":
       return "USCIS is busy right now. We'll try again automatically later.";
     case "sandbox_only":

@@ -10,9 +10,20 @@ describe("policy", () => {
     expect(cooldownRemainingMs(new Date(t.getTime() - 4 * 60_000), t)).toBe(6 * 60_000);
     expect(cooldownRemainingMs(new Date(t.getTime() - 11 * 60_000), t)).toBe(0);
   });
-  it("backs off 1h, 2h, 4h … max 24h", () => {
-    const h = (n: number) => (nextCheckAfterFailure(t, n).getTime() - t.getTime()) / 3600_000;
-    expect([1, 2, 3, 6, 20].map(h)).toEqual([1, 2, 4, 24, 24]);
+  it("backs off 1h, 2h, 4h … max 24h, spread ±10%, never sooner than Retry-After", () => {
+    const h = (n: number, o: Parameters<typeof nextCheckAfterFailure>[2] = {}) => (nextCheckAfterFailure(t, n, { random: () => 0.5, ...o }).getTime() - t.getTime()) / 3600_000;
+    expect([1, 2, 3, 6, 20].map((n) => h(n))).toEqual([1, 2, 4, 24, 24]);
+    expect(h(1, { random: () => 0 })).toBeCloseTo(0.9);
+    expect(h(1, { random: () => 1 })).toBeCloseTo(1.1);
+    expect(h(1, { retryAfterSeconds: 3 * 3600 })).toBe(3);
+    expect(h(3, { retryAfterSeconds: 60 })).toBe(4);
+  });
+  it("explains 400, 403 and unreadable answers differently from a bad receipt", () => {
+    expect(checkFailureMessage("bad_request", 422)).toMatch(/isn't in USCIS's format/);
+    expect(checkFailureMessage("bad_request", 400)).toMatch(/on our side/);
+    expect(checkFailureMessage("auth", 403)).toMatch(/didn't allow/);
+    expect(checkFailureMessage("auth", 401)).toMatch(/couldn't sign in/);
+    expect(checkFailureMessage("bad_response", 200)).toMatch(/not in the form we expected/);
   });
   it("UTC day start", () => {
     expect(startOfUtcDay(t).toISOString()).toBe("2026-11-05T00:00:00.000Z");
