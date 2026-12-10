@@ -90,7 +90,7 @@ async function UploadView({ params, searchParams }: PageProps<"/upload/[token]">
           </Link>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-8">
+      <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-5 px-4 py-8 outline-none">
         <div className="flex flex-col gap-2">
           <h1 className="font-serif text-3xl font-bold tracking-tight">{t.heading(v.client.name)}</h1>
           <p className="text-[var(--muted)]">{t.asks(firm)}</p>
@@ -143,7 +143,7 @@ async function UploadView({ params, searchParams }: PageProps<"/upload/[token]">
                     ))}
                   </ul>
                 )}
-                {canUpload && <UploadItem token={token} itemId={it.id} lang={lang} accept={ACCEPT} t={{ choose: it.files.length ? t.another : t.choose, send: t.send, sending: t.sending, hint: t.hint }} />}
+                {canUpload && <UploadItem token={token} itemId={it.id} lang={lang} accept={ACCEPT} item={label} t={{ choose: it.files.length ? t.another : t.choose, send: t.send, sending: t.sending, hint: t.hint }} />}
               </li>
             );
           })}

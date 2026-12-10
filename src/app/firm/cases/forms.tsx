@@ -48,10 +48,20 @@ function ConsentFields({ state }: { state: FormState }) {
       />
       <div className="flex flex-col gap-1">
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="attest" className="mt-1" />
+          <input
+            type="checkbox"
+            name="attest"
+            className="mt-1"
+            aria-invalid={state.fieldErrors?.attest ? true : undefined}
+            aria-describedby={state.fieldErrors?.attest ? "field-attest-error" : undefined}
+          />
           <span>I confirm the statement I selected is true and the evidence is on file at our firm.</span>
         </label>
-        {state.fieldErrors?.attest && <p className="text-sm text-[var(--danger)]">{state.fieldErrors.attest}</p>}
+        {state.fieldErrors?.attest && (
+          <p id="field-attest-error" className="text-sm text-[var(--danger)]">
+            {state.fieldErrors.attest}
+          </p>
+        )}
       </div>
     </>
   );

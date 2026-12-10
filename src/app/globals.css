@@ -13,6 +13,7 @@
   --surface: #ffffff;
   --surface-2: #eef2f8; /* subtle bands, table heads */
   --border: #dce3ee;
+  --input-border: #7d8a9e; /* form controls: 3.5:1 on white (WCAG 1.4.11 needs 3:1) */
   --muted: #56637a;
   --accent: #1758a8; /* brand blue */
   --accent-hover: #10478c;
@@ -36,6 +37,7 @@
     --surface: #111b2e;
     --surface-2: #0e1727;
     --border: #23324b;
+    --input-border: #64758f; /* 3.7:1 on the dark surface */
     --muted: #9aa9c1;
     --accent: #6ea8ff;
     --accent-hover: #93bfff;
@@ -59,6 +61,7 @@
   --surface: #111b2e;
   --surface-2: #0e1727;
   --border: #23324b;
+  --input-border: #64758f;
   --muted: #9aa9c1;
   --accent: #6ea8ff;
   --accent-hover: #93bfff;
@@ -76,6 +79,9 @@
 }
 
 @theme inline {
+  /* Smallest text 14px (USCIS website review: "font size is 14px or larger"). */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
@@ -259,5 +265,43 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* ---- Accessibility (USCIS readiness plan, package 10) ---------------------------------------- */
+
+/* Form controls need a visible edge (WCAG 1.4.11, 3:1). Not layered, so it wins over the faint
+   border utility; a field showing an error keeps its red border. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]):not([aria-invalid="true"]),
+select:not([aria-invalid="true"]),
+textarea:not([aria-invalid="true"]) {
+  border-color: var(--input-border);
+}
+
+/* "Skip to main content": hidden until it receives keyboard focus. */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 100;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* People who ask for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

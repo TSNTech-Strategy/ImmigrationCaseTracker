@@ -22,11 +22,11 @@ export default async function FirmLayout({ children }: { children: ReactNode }) 
   return (
     <>
       <AppHeader user={user} wide />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 outline-none sm:px-6">
         {ctx && <FirmNav firmName={ctx.firm.name} isManager={ctx.membership.role !== "STAFF"} openUpdates={openUpdates} dueDeadlines={dueDeadlines} dueTasks={dueTasks} />}
         {ctx && ctx.membership.role !== "STAFF" && !user.mfaEnabled ? <TwoFactorRequired role={ctx.membership.role} /> : children}
         <FlashToast />
-      </div>
+      </main>
       <AppFooter wide />
     </>
   );

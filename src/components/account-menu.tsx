@@ -44,7 +44,14 @@ export function AccountMenu({ name, email, isAdmin, firmMember }: { name: string
   const close = () => setOpen(false);
 
   return (
-    <div ref={root} className="relative">
+    <div
+      ref={root}
+      className="relative"
+      onBlur={(e) => {
+        // Close when keyboard focus leaves the menu (Tab past the last item).
+        if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
+      }}
+    >
       <button
         ref={button}
         type="button"

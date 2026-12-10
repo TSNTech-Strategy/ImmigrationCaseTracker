@@ -158,7 +158,7 @@ export default function Pricing() {
           </p>
         </div>
         <p className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--brand-red)] bg-[var(--surface)] px-5 py-4 text-sm">
-          <span className="rounded-full bg-[var(--brand-red)] px-2.5 py-0.5 text-xs font-bold text-white">Launch offer</span>
+          <span className="rounded-full bg-[#b8233a] px-2.5 py-0.5 text-xs font-bold text-white">Launch offer</span>
           <strong>Founding firm offer:</strong> the first {FOUNDING_FIRM_OFFER.firms} firms get {FOUNDING_FIRM_OFFER.percentOff}% off for
           their first {FOUNDING_FIRM_OFFER.months} months.
         </p>

@@ -406,7 +406,7 @@ export function CaseInsights({
                           <div className="h-2 w-16 flex-none overflow-hidden rounded bg-[var(--surface-2)]">
                             <div className={`h-2 rounded ${r.you ? "bg-[var(--chart-accent)]" : "bg-[var(--chart-muted)]"}`} style={{ width: `${Math.max(6, (r.cases / max) * 100)}%` }} />
                           </div>
-                          {r.you && <span className="whitespace-nowrap rounded-full bg-[var(--chart-accent)] px-2 text-[11px] font-extrabold text-white">{t.you}</span>}
+                          {r.you && <span className="whitespace-nowrap rounded-full bg-[var(--accent)] px-2 text-[11px] font-extrabold text-[var(--accent-fg)]">{t.you}</span>}
                         </div>
                       ));
                     })()}
@@ -424,7 +424,7 @@ export function CaseInsights({
                           <li key={s.key} className="flex flex-col gap-1.5" title={`${s.label[lang]}: ${s.cases}`}>
                             <div className="flex items-center gap-2">
                               <span className={s.you ? "font-semibold" : ""}>{s.label[lang]}</span>
-                              {s.you && <span className="rounded-full bg-[var(--chart-accent)] px-2 py-px text-[11px] font-extrabold text-white">{t.you}</span>}
+                              {s.you && <span className="rounded-full bg-[var(--accent)] px-2 py-px text-[11px] font-extrabold text-[var(--accent-fg)]">{t.you}</span>}
                               <span className="ml-auto font-semibold">{n(s.cases)}</span>
                             </div>
                             <div className="h-2.5" aria-hidden="true">

@@ -39,7 +39,16 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
       role="tab"
       aria-selected={mode === m}
       aria-controls={`import-${m}`}
+      id={`import-tab-${m}`}
+      tabIndex={mode === m ? 0 : -1}
       onClick={() => setMode(m)}
+      onKeyDown={(e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        const next = e.key === "Home" ? "file" : e.key === "End" ? "paste" : m === "file" ? "paste" : "file";
+        setMode(next);
+        document.getElementById(`import-tab-${next}`)?.focus();
+      }}
       className={`flex-1 rounded-md px-3 py-1.5 text-sm font-semibold ${mode === m ? "bg-[var(--surface)] shadow-[var(--shadow)]" : "text-[var(--muted)] hover:text-[var(--foreground)]"}`}
     >
       {label}
@@ -59,7 +68,7 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
         {tab("paste", "Paste receipt numbers")}
       </div>
 
-      <div id="import-file" role="tabpanel" hidden={mode !== "file"} className="flex flex-col gap-1.5">
+      <div id="import-file" role="tabpanel" aria-labelledby="import-tab-file" hidden={mode !== "file"} className="flex flex-col gap-1.5">
         <label htmlFor="field-file" className="text-sm font-medium">
           CSV file
         </label>
@@ -68,7 +77,8 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
           name="file"
           type="file"
           accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
-          aria-describedby="field-file-hint"
+          aria-describedby={err.file ? "field-file-hint field-file-error" : "field-file-hint"}
+          aria-invalid={err.file ? true : undefined}
           className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
         />
         <p id="field-file-hint" className="text-xs text-[var(--muted)]">
@@ -91,10 +101,14 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
           </div>
         </details>
         {state.csv && state.mode !== "paste" && !err.file && <p className="text-xs text-[var(--muted)]">Using the file you previewed. Choose another file to replace it.</p>}
-        {err.file && <p className="text-sm text-[var(--danger)]">{err.file}</p>}
+        {err.file && (
+          <p id="field-file-error" className="text-sm text-[var(--danger)]">
+            {err.file}
+          </p>
+        )}
       </div>
 
-      <div id="import-paste" role="tabpanel" hidden={mode !== "paste"} className="flex flex-col gap-4">
+      <div id="import-paste" role="tabpanel" aria-labelledby="import-tab-paste" hidden={mode !== "paste"} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="field-pasted" className="text-sm font-medium">
             Receipt numbers
@@ -104,7 +118,7 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
             name="pasted"
             rows={6}
             defaultValue={state.pasted}
-            aria-describedby="field-pasted-hint"
+            aria-describedby={err.pasted ? "field-pasted-hint field-pasted-error" : "field-pasted-hint"}
             aria-invalid={err.pasted ? true : undefined}
             placeholder={"EAC2190012345\nIOE0912345678, WAC2312345678"}
             className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 font-mono text-sm aria-[invalid=true]:border-[var(--danger)]"
@@ -113,7 +127,11 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
             Paste from anywhere: a list, an email or a spreadsheet column. We pick out every receipt number (3 letters and 10 digits) and add
             each as a case for the client below.
           </p>
-          {err.pasted && <p className="text-sm text-[var(--danger)]">{err.pasted}</p>}
+          {err.pasted && (
+            <p id="field-pasted-error" className="text-sm text-[var(--danger)]">
+              {err.pasted}
+            </p>
+          )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Client name" name="pasteClient" list="import-clients" autoComplete="off" defaultValue={state.pasteClient} error={err.pasteClient} hint="An existing client, or a new one." />
@@ -155,10 +173,21 @@ export function ImportForm({ maxRows, clients }: { maxRows: number; clients: str
       />
       <div className="flex flex-col gap-1">
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" name="attest" className="mt-1" key={plan ? "y" : "n"} />
+          <input
+            type="checkbox"
+            name="attest"
+            className="mt-1"
+            key={plan ? "y" : "n"}
+            aria-invalid={err.attest ? true : undefined}
+            aria-describedby={err.attest ? "import-attest-error" : undefined}
+          />
           <span>I confirm the statement I selected is true for every case in this file and the evidence is on file at our firm.</span>
         </label>
-        {err.attest && <p className="text-sm text-[var(--danger)]">{err.attest}</p>}
+        {err.attest && (
+          <p id="import-attest-error" className="text-sm text-[var(--danger)]">
+            {err.attest}
+          </p>
+        )}
       </div>
 
       {plan && (

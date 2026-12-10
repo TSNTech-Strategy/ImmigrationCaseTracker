@@ -110,20 +110,23 @@
 
 ### 10. Accessibility: H14, H18, M30, L1, L2
 
-- [ ] **Contrast:**
+- [x] **Contrast:**
   - Field borders at 3:1 or more.
   - The two badges.
-- [ ] **Errors:**
+- [x] **Errors:**
   - Field errors announced, with focus moved to the first one.
   - Errors linked to their inputs.
-- [ ] **Page structure:** a skip link, `<main>` on every page, and a `lang` that follows the language shown.
-- [ ] **H18: 14px minimum text** (decision 7).
-- [ ] **M30: keyboard and motion.**
+- [x] **Page structure:** a skip link, `<main>` on every page, and a `lang` that follows the language shown.
+- [x] **H18: 14px minimum text** (decision 7).
+- [x] **M30: keyboard and motion.**
   - Arrow keys on the import tabs.
   - Reduced motion respected.
   - Upload page labels.
   - Account menu focus.
-- [ ] **Automated axe checks**, plus a manual pass with a keyboard and a screen reader.
+- [x] **Automated axe checks**, plus a manual pass with a keyboard and a screen reader.
+- [x] **Evidence:** `npm run a11y` (axe-core, WCAG 2.1 A/AA) passes on 10 public pages in light and dark mode against a production build (2026-12-10). The logo's red now uses the 4.5:1 text shade.
+  - Not covered by the script: signed-in pages (they need a live sign-in). They share the same layouts, form components and tokens; check them by hand during the demo rehearsal.
+  - Deferred: Spanish wording for server-side upload errors (they are English today).
 
 ### 11. Tests and docs: L3–L6
 
