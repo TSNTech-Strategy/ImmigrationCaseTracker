@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { SITE } from "@/lib/site";
 import { isDisposableEmail } from "@/lib/billing/trial";
 import { z } from "zod";
 import type { FormState } from "@/components/form";
@@ -11,7 +12,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/db";
 
 /** Version of the Terms/Privacy text accepted at sign-up. Bump when they change. */
-const TERMS_VERSION = "2026-11-05";
+// The version the sign-up page shows (it links to the current Terms and Privacy Policy).
+const TERMS_VERSION = SITE.legalVersion;
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email address.");
 const newPassword = z

@@ -25,12 +25,18 @@ export default function SignUp() {
   async function submit() {
     setBusy(true);
     setError(null);
+    // The Terms and Privacy Policy version the person is agreeing to, from the server (it links to
+    // the current ones). If it can't be read, none is recorded and they're asked to accept after sign-in.
+    const termsVersion = await fetch(`${config.apiUrl}/api/v1/config`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { legal?: { version?: string } } | null) => j?.legal?.version ?? null)
+      .catch(() => null);
     const { error: e } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
         emailRedirectTo: `${config.siteUrl}/auth/confirm?next=/cases`,
-        data: { name: name.trim(), locale: lang, terms_version: "2026-11-05", terms_accepted_at: new Date().toISOString() },
+        data: { name: name.trim(), locale: lang, terms_version: termsVersion, terms_source: "app", terms_accepted_at: new Date().toISOString() },
       },
     });
     setBusy(false);

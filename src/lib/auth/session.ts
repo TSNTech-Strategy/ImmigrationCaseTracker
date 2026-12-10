@@ -1,4 +1,5 @@
 import "server-only";
+import { recordLegalAcceptance, shownVersion } from "@/lib/legal/acceptance";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -39,8 +40,11 @@ type Claims = AuthClaims & { aal?: string };
 
 async function stateFromClaims(claims: Claims): Promise<SessionState> {
   const u = await ensureProfile(prisma, claims, async (created) => {
-    // Both sign-up forms (web and app) require agreeing to the Terms and Privacy Policy.
-    await prisma.user.update({ where: { id: created.id }, data: { legalAcceptedVersion: SITE.legalVersion, legalAcceptedAt: new Date() } });
+    // Both sign-up forms (web and app) require agreeing to the Terms and Privacy Policy. Record the
+    // version the form actually showed; if it isn't the current one (an old app build), the person
+    // is asked to accept the current version before going on.
+    const version = shownVersion(claims.user_metadata);
+    if (version) await recordLegalAcceptance(prisma, created.id, version, claims.user_metadata?.terms_source === "app" ? "signup_app" : "signup_web");
     await createTrialService({ db: prisma }).grantNewAccountTrial(created.id, created.email);
   });
   // Accounts made while USCIS access was pending get their trial at go-live (no-op before that).

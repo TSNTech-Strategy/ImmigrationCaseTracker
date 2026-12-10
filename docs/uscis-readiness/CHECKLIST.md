@@ -56,7 +56,7 @@
 
 ### 5. Terms acceptance: H5, M22
 
-- [ ] **Record the version actually accepted**, keep the history, and ask for consent again when the terms change.
+- [x] **Record the version actually accepted**, keep the history, and ask for consent again when the terms change.
 
 ### 6. Deletion and retention: H6–H10, M15, M16
 
