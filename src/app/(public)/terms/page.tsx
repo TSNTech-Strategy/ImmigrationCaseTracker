@@ -55,6 +55,7 @@ export default function Terms() {
           <Link href="/pricing">Pricing page</Link>.
         </li>
         <li>
+          {!isUscisLive() && "Free trials and paid plans start once USCIS approves our live connection. "}
           New personal accounts get a free 7-day Premium trial, and new law firms get a free 14-day trial. No card is needed. When a
           trial ends, you move to the free plan unless you choose a paid plan. We never charge you automatically after a trial.
         </li>

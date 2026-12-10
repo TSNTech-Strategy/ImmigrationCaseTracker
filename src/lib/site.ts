@@ -13,22 +13,23 @@ export const SITE = {
   /** Where security reports go (security.txt, the Security page). Forwarded by ImprovMX. */
   securityEmail: "security@casepingo.com",
   /** Date the current Terms and Privacy Policy were published. */
-  legalUpdated: "November 18, 2026",
+  legalUpdated: "December 10, 2026",
   /**
    * Version users accept (at sign-up, or on /legal/accept). Change it, and
    * legalChanges, only for a material change: every signed-in user is then
    * asked to accept again before using the app.
    */
-  legalVersion: "2026-11-18",
+  legalVersion: "2026-12-10",
   /** Plain-language summary of the latest material change, shown on /legal/accept. */
   legalChanges: [
-    "Plans and billing: the Terms now explain the free plan, free trials (no card, no automatic charge), renewal, cancellation and refunds.",
-    "Dormant accounts: if you don't sign in for 24 months, we email you, then delete the account 30 days later if you still don't sign in.",
-    "Your choices: a new section explains your choices about sharing, and the risks and benefits.",
-    "Third parties may never use or share your information for other purposes without your active consent. We never sell it.",
-    "New sections on data breaches, California privacy rights, and what happens if the company changes owner or closes.",
-    "From now on, we will ask you to accept any material change, like this one.",
+    "Case Insights is now off unless you turn it on. If you do, only your own cases count, and you can turn it off any time without removing them.",
+    "The Privacy Policy now lists everything we collect, including billing details, phone alert codes and the few cookies the site needs. We don't use advertising or tracking cookies.",
+    "We keep a record of each consent and each acceptance of these policies. When you remove a case, its consent record is kept for 12 months, then deleted.",
+    "How long we keep things is now spelled out, including records of checks with USCIS (90 days).",
+    "New: how to close your account, how soon deletion happens, and more on your California privacy rights.",
+    "Until USCIS approves our live connection, CasePingo uses USCIS's test system, and trials and paid plans wait until then.",
   ],
+
   disclaimer:
     "CasePingo is an independent service. It is not affiliated with or endorsed by U.S. Citizenship and Immigration Services (USCIS) or the Department of Homeland Security (DHS), and it does not provide legal advice.",
   uscisStatusUrl: "https://egov.uscis.gov/",

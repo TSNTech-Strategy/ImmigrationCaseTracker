@@ -61,10 +61,30 @@ export default function Privacy() {
           time. Clients can ask the firm, or us, to stop.
         </li>
         <li>
+          <strong>Your choices and agreements:</strong> the consent you gave for each case (which statement, when, and when it ended),
+          each time you accepted the Terms and this policy (which version and when), and whether you turned on Case Insights.
+        </li>
+        <li>
+          <strong>Billing (only if you buy a plan):</strong> your name, email, billing address and, for law firms, tax ID, plus your
+          plan and its renewal date. Card details go straight to our payment provider, Stripe, and never reach CasePingo.
+        </li>
+        <li>
+          <strong>Phone alerts (only if you turn them on in the app):</strong> your phone&apos;s push token, a code that lets us send
+          alerts to that phone. It&apos;s removed when you turn alerts off, sign out or delete your account.
+        </li>
+        <li>
+          <strong>Cookies:</strong> only the ones the site needs to work: your sign-in session, and a short-lived cookie that carries a
+          one-time message (such as &quot;Case removed&quot;) to the next page. We don&apos;t use advertising, analytics or tracking
+          cookies.
+        </li>
+        <li>
           <strong>Operational records:</strong> when each status check ran and whether it succeeded (no case content), security
           and audit logs of account actions, and basic technical data such as IP address needed to keep the service secure.
         </li>
       </ul>
+      <p>
+        We don&apos;t collect location, health, financial account, contacts or biometric information.
+      </p>
       <p>
         If you track your own cases, we do not ask you for passport numbers, A-numbers, documents or other immigration records. A law firm
         may record its own clients&apos; A-Numbers and dates of birth in its workspace, and its clients may upload documents the firm asks
@@ -88,8 +108,8 @@ export default function Privacy() {
         <li>To check the status of cases you&apos;re authorized to track, and show you the results.</li>
         <li>To notify you about status changes, if you turn alerts on.</li>
         <li>
-          To show Case insights, <strong>only if you turn it on</strong> (Settings, Case Insights; it&apos;s off unless you choose it):
-          anonymous totals combined from the own cases of people who opted in, such as how long cases like yours took at an office or
+          To show Case insights, <strong>only if you turn it on</strong> in Settings (it&apos;s off unless you choose it). These are
+          anonymous totals from the own cases of people who opted in. For example: how long cases like yours took at an office, or
           which status usually comes next. These totals are shown to other CasePingo users, including law firms using CasePingo Pro.
           They never show one person&apos;s case, a receipt number, a name or a nickname. A number appears only when at least {MIN_GROUP}{" "}
           cases are behind it and each case counts once. Cases you track for someone else, and law-firm cases, are never included.
@@ -198,10 +218,12 @@ export default function Privacy() {
         <li>Backups: deleted data may remain in encrypted backups for up to 30 days before being overwritten.</li>
       </ul>
 
-      <h2>Deleting your data</h2>
+      <h2>Deleting your data and closing your account</h2>
       <p>
-        Remove any case from its page. To delete everything, use <strong>Settings → Delete account</strong>; your account, cases,
-        history and consent records are deleted immediately. You can also email {SITE.contactEmail}.
+        Remove any case from its page. To close your account and delete everything, use <strong>Settings → Delete account</strong>{" "}
+        (in the app: Settings, Delete account). Your account, cases, history and consent records are deleted immediately, and you
+        can&apos;t sign in to that account again. Copies in encrypted backups are overwritten within 30 days. You can also email{" "}
+        {SITE.contactEmail}; we&apos;ll confirm it&apos;s you and delete your data within 30 days of your request.
       </p>
       <p>
         Law firms: an Owner can download everything the firm has in CasePingo from <strong>Settings → Legal &amp; data</strong>, and
@@ -225,10 +247,18 @@ export default function Privacy() {
         <li>Ask for a copy of your personal information, or ask us to correct or delete it.</li>
         <li>Not have your personal information sold or shared. We don&apos;t sell or share it.</li>
         <li>Not be treated differently for using these rights.</li>
+        <li>
+          Limit the use of sensitive personal information. Immigration and citizenship status counts as sensitive information under
+          California law. We use it only to provide the service you asked for (checking and explaining your case), never to infer
+          anything about you, and never for advertising, so there is nothing further to limit.
+        </li>
       </ul>
       <p>
-        To make a request, email {SITE.contactEmail}. We will confirm it&apos;s you and reply within 45 days. We give the same rights
-        to every user, wherever they live.
+        To make a request, email {SITE.contactEmail}, or use the account settings for copies and deletion. You can also ask someone
+        to make a request for you (an &quot;authorized agent&quot;); we will ask for your signed permission and confirm your identity
+        with you. We will confirm it&apos;s you and reply within 45 days. If we turn down a request, we will explain why, and you can
+        ask us to look at it again by replying to that email. You can also contact the California Privacy Protection Agency. We
+        give the same rights to every user, wherever they live.
       </p>
 
       <h2>Children</h2>
