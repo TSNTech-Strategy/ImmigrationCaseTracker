@@ -12,7 +12,7 @@ How CasePingo meets the Case Status API's production-access rules, how to run th
 | Daily run | `npm run uscis:smoke:publish`: smoke test, then (only if every check passed) commit the evidence, push, open a PR to main and merge it (evidence-only PRs only) |
 | 200 and 4xx responses tested | The smoke test covers 200 (with and without history, token reuse), 422 (bad format), 404 (unknown receipt) and 401 (bad credentials) every run |
 
-Request by email to **developersupport@uscis.dhs.gov** (draft in §5). USCIS replies with the Developer Portal Affidavit (print, wet signature), then issues a 4-digit demo ID, then a scheduler link. **Demo slots are booked through March 2027** (next openings April 2027, checked Nov 13, 2026), so request as soon as the five days are complete. Demos are first come, first served: Wednesdays 1:00 to 2:00 PM ET and Thursdays 2:00 to 3:00 PM ET, 30 minutes for the Case Status API. USCIS doesn't publish a reply time for the request email.
+Request by email to **developersupport@uscis.dhs.gov** (draft in §5). USCIS replies with the Developer Portal Affidavit (print, wet signature), then issues a 4-digit demo ID, then a scheduler link. **Demo slots are booked through April 2027** (next openings May 2027, checked Dec 10, 2026), so request as soon as the five days are complete. Demos are first come, first served: Wednesdays 1:00 to 2:00 PM ET and Thursdays 2:00 to 3:00 PM ET, 30 minutes for the Case Status API. USCIS now says it replies to requests **within 5 business days**; follow up in the same thread if it doesn't.
 
 ## 2. Demo criteria (Pass/Fail) and where we meet them
 
@@ -36,6 +36,18 @@ Request by email to **developersupport@uscis.dhs.gov** (draft in §5). USCIS rep
 | 503 | Sandbox closed / service unavailable | "USCIS's case status service is unavailable right now…"; retried with backoff |
 
 USCIS error bodies come in several shapes (`{ message }`, `{ code, message }`, `{ error: { code, message } }`, RFC 9457 with `reference` and `traceId`, OAuth `{ ErrorCode, Error }`); `parseErrorDetails` reads all of them. USCIS's message is shown and stored with the receipt number masked.
+
+### 1a. Rules added on the official site (re-read Dec 1 and Dec 10, 2026)
+
+| Rule | What we do |
+|---|---|
+| Reply within 5 business days | Our Nov 13 request is past that: the follow-up draft is in the readiness report (§7). Send it from support@tsntech.org. |
+| **Website review** before the demo: readability at grade 12 or below, text 14px or larger, 4.5:1 contrast, no run-on sentences, and about 20 required privacy-policy statements | Package 10 (`npm run a11y`, 14px minimum) and Package 7 (`docs/uscis-readiness/PRIVACY-POLICY-MAP.md`). |
+| **DBA registration** for a trade name ("CasePingo" for TSN Tech & Strategy Network LLC) | Owner item B1: file the assumed-name certificate and keep a copy for the demo. |
+| **The person who signs the affidavit must attend the demo** | Owner item B2: pick the signer with that in mind. |
+| A separate page on demos for **AI-assisted code**: the team must explain every part of the integration itself | The demo Q&A sheet (Phase 8) covers each component; rehearse without help. |
+| **Rotate API keys at least every 365 days** | Calendar reminder from the production key's issue date; rotation steps in `docs/uscis-readiness/INCIDENT-RESPONSE.md`. |
+| **Re-demo** after a material change to how the API is used, or when asked | Treat new USCIS-facing features as needing USCIS's OK before launch. |
 
 Limits: sandbox spike arrest is 1 call per 200 ms (the smoke test waits 300 ms between tests; scheduled checks are spaced); production allows 10 TPS and 400,000 a day.
 
