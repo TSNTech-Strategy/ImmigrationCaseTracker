@@ -130,30 +130,35 @@
 
 ### 11. Tests and docs: L3–L6
 
-- [ ] **Tests for 403 and 504.**
-- [ ] **Cross-tenant tests at the route level.**
-- [ ] **Deletion tests.**
-- [ ] **Update `docs/USCIS-PRODUCTION-ACCESS.md`:**
+- [x] **Tests for 403 and 504.**
+- [x] **Cross-tenant tests at the route level.**
+- [x] **Deletion tests.**
+- [x] **Update `docs/USCIS-PRODUCTION-ACCESS.md`:**
   - Demos booked through April 2027.
   - Reply within 5 business days.
   - The website review.
   - DBA proof and who must attend the demo.
   - The page on demos for AI-assisted code.
   - Key rotation and re-demos.
+- [x] **Evidence:**
+  - `src/lib/uscis/__tests__/response-codes.test.ts`: 400, 401 (fresh token, one retry), 403, 404, 422, 429, 500, 502, 503, 504 and an unreadable 200: error type, retry rule, USCIS's own words kept, and the message people see.
+  - `src/app/__tests__/cross-tenant-routes.test.ts`: the real route handlers. Another person gets 404 on read, rename, refresh and delete of a case (and no USCIS call is made); another firm or a personal account can't download a firm document; exports refuse outsiders, Staff, and Owners without two-factor; one firm's export holds nothing of another's.
+  - `src/lib/auth/__tests__/delete-account.test.ts`: account, cases and every consent record deleted with a tombstone left; nothing deleted if Stripe or the sign-in provider fails, and a retry finishes.
 
 ## Phases 7 and 8
 
-- [ ] **Testing:**
+- [x] **Testing:**
   - Full suite.
   - Security tests: abuse loop, cross-tenant, deletion and retention.
   - Every response code against the test system.
   - Accessibility: axe plus a manual pass.
   - Regression: the end-to-end scripts.
-- [ ] **Readiness report** with evidence for each requirement.
-- [ ] **Demo:**
+- [x] **Readiness report** with evidence for each requirement.
+- [x] **Demo:**
   - A 30-minute script with staging receipts only.
   - A rehearsal checklist.
   - A Q&A sheet for the person who signs the affidavit and the technical lead.
+- Results: `READINESS-REPORT.md` §4. Demo script, rehearsal checklist and Q&A: `DEMO.md`.
 
 ## USCIS and business (owner)
 
