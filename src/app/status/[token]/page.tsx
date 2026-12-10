@@ -121,7 +121,7 @@ async function StatusView({ params, searchParams }: PageProps<"/status/[token]">
           </Link>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">
+      <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8 outline-none">
         <div className="flex flex-col gap-1">
           <h1 className="font-serif text-3xl font-bold tracking-tight">{t.heading(view.client.displayName)}</h1>
           <p className="text-sm text-[var(--muted)]">{t.from(firm)}</p>

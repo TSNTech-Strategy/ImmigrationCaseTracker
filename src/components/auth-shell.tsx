@@ -4,7 +4,7 @@ import { ThemeToggle } from "./theme-toggle";
 
 export function AuthShell({ title, children, footer }: { title: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-12">
+    <main id="main" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-12 outline-none">
       <div className="flex items-center justify-between">
         <Logo size="sm" />
         <ThemeToggle />

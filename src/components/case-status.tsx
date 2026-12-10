@@ -129,18 +129,25 @@ export function CaseStatusPanel({
         </h2>
         <StatusBadge titleEn={c.statusTitleEn} es={es} />
       </div>
-      <p className="text-2xl font-semibold leading-snug">{primary.title ?? "Not checked yet"}</p>
+      {/* Screen readers pronounce each language correctly (WCAG 3.1.2): the page is English, USCIS's text may be Spanish. */}
+      <p lang={es && primary.title ? "es" : "en"} className="text-2xl font-semibold leading-snug">
+        {primary.title ?? "Not checked yet"}
+      </p>
       {primary.desc && (
-        <p className="leading-relaxed">
+        <p lang={es ? "es" : "en"} className="leading-relaxed">
           <UscisText text={primary.desc} />
         </p>
       )}
       {secondary.title && (
         <details className="text-sm">
-          <summary className="cursor-pointer underline underline-offset-2">{es ? "View in English" : "Ver en español"}</summary>
-          <p className="mt-2 font-medium">{secondary.title}</p>
+          <summary lang={es ? "en" : "es"} className="cursor-pointer underline underline-offset-2">
+            {es ? "View in English" : "Ver en español"}
+          </summary>
+          <p lang={es ? "en" : "es"} className="mt-2 font-medium">
+            {secondary.title}
+          </p>
           {secondary.desc && (
-            <p className="mt-1 leading-relaxed">
+            <p lang={es ? "en" : "es"} className="mt-1 leading-relaxed">
               <UscisText text={secondary.desc} />
             </p>
           )}

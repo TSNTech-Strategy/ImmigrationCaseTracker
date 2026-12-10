@@ -18,7 +18,8 @@
     "db:studio": "prisma studio",
     "dev:inngest": "npx --yes inngest-cli@latest dev -u http://localhost:3000/api/inngest",
     "db:redact-receipts": "tsx --env-file=.env scripts/redact-stored-receipts.ts",
-    "stripe:setup": "tsx --env-file=.env scripts/stripe-setup.ts"
+    "stripe:setup": "tsx --env-file=.env scripts/stripe-setup.ts",
+    "a11y": "node scripts/a11y-check.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",

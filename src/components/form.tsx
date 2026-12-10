@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 export type FormState = {
@@ -91,11 +91,27 @@ export function SubmitButton({ children, pendingText }: { children: ReactNode; p
 }
 
 export function FormMessage({ state }: { state: FormState }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const fieldErrors = state.fieldErrors ? Object.keys(state.fieldErrors).length : 0;
+  // After a submit with problems: move focus to the first field marked invalid, so keyboard and
+  // screen-reader users land on it (WCAG 3.3.1), and the summary below is announced.
+  useEffect(() => {
+    if (!fieldErrors) return;
+    const form = ref.current?.closest("form");
+    const first = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    first?.focus();
+  }, [state, fieldErrors]);
   if (state.error)
     return (
       <p role="alert" className="rounded-md border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">
         {state.error}
       </p>
+    );
+  if (fieldErrors)
+    return (
+      <div ref={ref} role="alert" className="rounded-md border border-[var(--danger)] px-3 py-2 text-sm text-[var(--danger)]">
+        {fieldErrors === 1 ? "Please fix the problem marked below." : `Please fix the ${fieldErrors} problems marked below.`}
+      </div>
     );
   if (state.success)
     return (

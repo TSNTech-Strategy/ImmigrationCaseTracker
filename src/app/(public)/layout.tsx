@@ -5,7 +5,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <PublicHeader />
-      <main className="serif-headings flex flex-1 flex-col">{children}</main>
+      <main id="main" tabIndex={-1} className="serif-headings flex flex-1 flex-col outline-none">{children}</main>
       <PublicFooter />
     </>
   );

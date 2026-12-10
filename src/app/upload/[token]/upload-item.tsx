@@ -5,17 +5,17 @@ import { useFormStatus } from "react-dom";
 import type { FormState } from "@/components/form";
 import { clientUploadAction } from "./actions";
 
-function Send({ label, pending: pendingLabel }: { label: string; pending: string }) {
+function Send({ label, pending: pendingLabel, name }: { label: string; pending: string; name: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className="rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60">
+    <button type="submit" disabled={pending} aria-label={`${pending ? pendingLabel : label}: ${name}`} className="rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-60">
       {pending ? pendingLabel : label}
     </button>
   );
 }
 
 /** One requested document: pick a file or take a photo, then send. */
-export function UploadItem({ token, itemId, lang, accept, t }: { token: string; itemId: string; lang: "en" | "es"; accept: string; t: { choose: string; send: string; sending: string; hint: string } }) {
+export function UploadItem({ token, itemId, lang, accept, item, t }: { token: string; itemId: string; lang: "en" | "es"; accept: string; item: string; t: { choose: string; send: string; sending: string; hint: string } }) {
   const [state, action] = useActionState<FormState, FormData>(clientUploadAction, {});
   return (
     <form action={action} className="flex flex-col gap-2" key={state.values?.stamp ?? "form"}>
@@ -23,7 +23,10 @@ export function UploadItem({ token, itemId, lang, accept, t }: { token: string; 
       <input type="hidden" name="itemId" value={itemId} />
       <input type="hidden" name="lang" value={lang} />
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">{t.choose}</span>
+        <span className="font-medium">
+          {t.choose}
+          <span className="sr-only">: {item}</span>
+        </span>
         <input
           type="file"
           name="file"
@@ -34,7 +37,7 @@ export function UploadItem({ token, itemId, lang, accept, t }: { token: string; 
         <span className="text-xs text-[var(--muted)]">{t.hint}</span>
       </label>
       <div>
-        <Send label={t.send} pending={t.sending} />
+        <Send label={t.send} pending={t.sending} name={item} />
       </div>
       {state.error && (
         <p role="alert" className="text-sm text-[var(--danger)]">

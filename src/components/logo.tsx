@@ -14,7 +14,7 @@ export function Logo({ href = "/", size = "md" }: { href?: string; size?: "sm" |
       <img src="/brand/casepingo-mark.svg" alt="" width={32} height={32} className={`${box} rounded-lg`} />
       <span className={`${text} font-extrabold tracking-tight`}>
         <span className="text-[var(--brand-ink)]">Case</span>
-        <span className="text-[var(--brand-red)]">Pingo</span>
+        <span className="text-[var(--brand-red-text)]">Pingo</span>
       </span>
     </Link>
   );

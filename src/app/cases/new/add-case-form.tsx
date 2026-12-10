@@ -55,10 +55,20 @@ export function AddCaseForm({ options, footnote }: { options: Option[]; footnote
       <div className="flex flex-col gap-1">
         <label className="flex items-start gap-2 text-sm">
           {/* DEMO 1a: consent. The user confirms they may track this case. */}
-          <input type="checkbox" name="consent" className="mt-1" />
+          <input
+            type="checkbox"
+            name="consent"
+            className="mt-1"
+            aria-invalid={state.fieldErrors?.consent ? true : undefined}
+            aria-describedby={state.fieldErrors?.consent ? "field-consent-error" : undefined}
+          />
           <span>I confirm the statement I selected above is true.</span>
         </label>
-        {state.fieldErrors?.consent && <p className="text-sm text-[var(--danger)]">{state.fieldErrors.consent}</p>}
+        {state.fieldErrors?.consent && (
+          <p id="field-consent-error" className="text-sm text-[var(--danger)]">
+            {state.fieldErrors.consent}
+          </p>
+        )}
         <p className="text-xs text-[var(--muted)]">{footnote}</p>
       </div>
 
