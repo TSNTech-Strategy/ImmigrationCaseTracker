@@ -74,6 +74,12 @@ export function getUscisConfig(env: Env = process.env): UscisConfig {
   if (c.USCIS_ENV === "production" && !c.USCIS_BASE_URL) {
     throw new Error("USCIS_BASE_URL is required when USCIS_ENV=production (use the endpoint USCIS issued).");
   }
+  if (c.USCIS_BASE_URL && !/^https:\/\//i.test(c.USCIS_BASE_URL)) {
+    throw new Error("USCIS_BASE_URL must use https.");
+  }
+  if (c.USCIS_ENV === "production" && c.USCIS_BASE_URL?.replace(/\/+$/, "") === SANDBOX_BASE_URL) {
+    throw new Error("USCIS_ENV=production but USCIS_BASE_URL is the sandbox endpoint. Use the production endpoint from USCIS's letter.");
+  }
   return {
     env: c.USCIS_ENV,
     baseUrl: (c.USCIS_BASE_URL ?? SANDBOX_BASE_URL).replace(/\/+$/, ""),

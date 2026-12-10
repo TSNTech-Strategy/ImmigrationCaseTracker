@@ -49,7 +49,7 @@ import {
 
 export type UscisPort = {
   mode: "mock" | "sandbox" | "production";
-  getCaseStatus(receipt: string, opts?: { onCall?: (call: HttpCall) => void }): Promise<CaseStatusResult>;
+  getCaseStatus(receipt: string, opts?: { onCall?: (call: HttpCall) => void; interactive?: boolean }): Promise<CaseStatusResult>;
 };
 
 export type CaseServiceDeps = {
@@ -350,7 +350,8 @@ export function createCaseService({
     // DEMO 9a: success. Saved with the receipt removed from USCIS's text; check run recorded.
     const started = Date.now();
     try {
-      const result = await uscis.getCaseStatus(receipt, { onCall });
+      // Someone is waiting on the page for MANUAL and INITIAL checks: keep it short (one retry at most).
+      const result = await uscis.getCaseStatus(receipt, { onCall, interactive: trigger !== "SCHEDULED" });
       await settleCall(db, reservation, calls, "ok", meta, t);
       // USCIS text can contain the full receipt number — never store it.
       const snap = await applySnapshot(c, redactSnapshot(result.snapshot, receipt), t, result.httpStatus).catch(caseGone);
@@ -382,7 +383,7 @@ export function createCaseService({
       // USCIS can echo the receipt number back in its message — mask it before storing or logging.
       const detail = e.details.find((d) => d.message) ?? e.details[0];
       const uscisMessage = redactReceiptInText(detail?.message ?? null, receipt);
-      const recorded = await recordFailure(c, trigger, t, e.kind, e.httpStatus, Date.now() - started, detail, uscisMessage)
+      const recorded = await recordFailure(c, trigger, t, e.kind, e.httpStatus, Date.now() - started, detail, uscisMessage, e.retryAfterSeconds ?? null)
         .then(() => true)
         .catch(caseGone);
       if (!recorded) return { status: "not_found", message: "Case not found." };
@@ -413,6 +414,7 @@ export function createCaseService({
     durationMs: number,
     detail?: UscisApiErrorDetail,
     uscisMessage: string | null = null,
+    retryAfterSeconds: number | null = null,
   ) {
     const failures = c.consecutiveFailures + 1;
     await db.$transaction([
@@ -438,7 +440,7 @@ export function createCaseService({
           lastCheckHttpStatus: httpStatus,
           lastCheckUscisMessage: uscisMessage,
           consecutiveFailures: failures,
-          nextCheckAt: nextCheckAfterFailure(t, failures),
+          nextCheckAt: nextCheckAfterFailure(t, failures, { retryAfterSeconds }),
         },
       }),
     ]);

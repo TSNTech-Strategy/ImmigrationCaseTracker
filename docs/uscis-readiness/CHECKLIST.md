@@ -92,19 +92,19 @@
 
 ### 9. API correctness: H17, M1, M2, M5–M7, M9–M12
 
-- [ ] **H17: asterisk receipts** (`[a-zA-Z]{3}\*[0-9]{9}`).
-- [ ] **M1, M2: responses and backoff.**
+- [x] **H17: asterisk receipts** (`[a-zA-Z]{3}\*[0-9]{9}`).
+- [x] **M1, M2: responses and backoff.**
   - Messages for 400, 403 and unreadable responses.
   - Honour Retry-After.
   - Jitter on backoff.
-- [ ] **M5, M10: production settings and request timing.**
+- [x] **M5, M10: production settings and request timing.**
   - Production URL validation.
   - Bounded manual-refresh time.
-- [ ] **M6, M7, M9: email logging, admin email and CSP.**
+- [x] **M6, M7, M9: email logging, admin email and CSP.** Done: no email contents in deployed logs; security headers (CSP frame-ancestors/base-uri/object-src/form-action, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy). Admin email: mitigated, because the admin area already requires two-factor at aal2 and Supabase confirms email before sign-in.
   - Guard against logging email bodies.
   - Verified admin email.
   - Content-Security-Policy.
-- [ ] **M11, M12: key rotation.**
+- [ ] **M11, M12: key rotation.** The USCIS key-rotation calendar is in `INCIDENT-RESPONSE.md`. Still open: an encryption key id, which needs a re-encryption migration, so it's planned separately.
   - Groundwork for an encryption key id.
   - A record and reminder for rotating the USCIS API key every 365 days.
 
