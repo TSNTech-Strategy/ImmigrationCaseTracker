@@ -3,6 +3,10 @@ import Link from "next/link";
 import { FirmBrand } from "@/components/firm-brand";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { TooManyRequests } from "@/components/too-many-requests";
+import { prisma } from "@/lib/db";
+import { limitVisitor } from "@/lib/rate-limit";
 import { firmUpdateService } from "@/lib/firms";
 import { LineMapSection } from "@/components/line-map";
 import { StatusBadge } from "@/components/status-badge";
@@ -104,6 +108,7 @@ export default function ClientStatusPage(props: PageProps<"/status/[token]">) {
 async function StatusView({ params, searchParams }: PageProps<"/status/[token]">) {
   const { token } = await params;
   const { lang: requested } = await searchParams;
+  if (!(await limitVisitor(prisma, "statusPage", await headers())).ok) return <TooManyRequests lang={requested === "es" ? "es" : "en"} />;
   const view = await firmUpdateService().portalView(token);
   if (!view) notFound();
   const lang = requested === "es" || requested === "en" ? requested : view.client.locale;

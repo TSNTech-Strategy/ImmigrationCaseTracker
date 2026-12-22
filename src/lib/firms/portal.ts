@@ -1,5 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
-import { sign } from "@/lib/crypto";
+import { sign, verifySignature } from "@/lib/crypto";
 
 /**
  * Client status page links: /status/<token>, read-only, no sign-in.
@@ -32,9 +31,7 @@ export function readPortalToken(token: string): { clientId: string; version: num
   }
   const m = /^([a-z0-9]{10,40})\.(\d{1,6})$/.exec(plain);
   if (!m) return null;
-  const expected = Buffer.from(sign(PURPOSE, plain));
-  const given = Buffer.from(mac);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  if (!verifySignature(PURPOSE, plain, mac)) return null;
   return { clientId: m[1], version: Number(m[2]) };
 }
 

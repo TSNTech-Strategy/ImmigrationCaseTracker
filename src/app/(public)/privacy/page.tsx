@@ -215,6 +215,10 @@ export default function Privacy() {
           gets one trial, even if they delete their account. It can&apos;t be turned back into your email address. We don&apos;t keep
           receipt numbers or fingerprints of them for trials.
         </li>
+        <li>
+          Traffic limits on client status and upload links: a count of recent visits under a one-way fingerprint of the visitor&apos;s IP
+          address that changes every day (never the address itself), kept for 1 day to stop floods of requests.
+        </li>
         <li>Backups: deleted data may remain in encrypted backups for up to 30 days before being overwritten.</li>
       </ul>
 

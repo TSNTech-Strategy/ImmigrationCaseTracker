@@ -1,8 +1,12 @@
+import { prisma } from "@/lib/db";
 import { firmDocumentService, firmUpdateService } from "@/lib/firms";
+import { limitVisitor } from "@/lib/rate-limit";
 
 /** A file the firm shared with the client, opened from the client's status page link. */
 export async function GET(request: Request, { params }: { params: Promise<{ token: string; id: string }> }) {
   const { token, id } = await params;
+  const limited = await limitVisitor(prisma, "statusFile", request.headers);
+  if (!limited.ok) return new Response("Too many requests. Please wait a few minutes and try again.", { status: 429, headers: { "retry-after": String(limited.retryAfterSeconds) } });
   const client = await firmUpdateService().portalClient(token);
   if (!client) return new Response("This link no longer works.", { status: 404 });
   const r = await firmDocumentService().downloadShared(client.firmId, client.id, id);

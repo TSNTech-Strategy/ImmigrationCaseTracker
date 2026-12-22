@@ -714,6 +714,19 @@ model AssistantUsage {
   @@index([day])
 }
 
+/// Request counts for traffic limits on public pages (client status and upload links) and for
+/// throttling operator alerts. The key is a purpose plus a keyed hash, never a raw IP address.
+/// Rows are deleted after a day by the retention job (src/lib/rate-limit.ts).
+model RateLimitBucket {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
 /// A label someone puts on their own cases ("Family", "Work") to group and
 /// filter them. Personal cases only for now (firm cases have no owner).
 model CaseTag {
