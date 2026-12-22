@@ -31,6 +31,10 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # Some tests compare the mobile app's copies of shared logic (mobile/src/lib) with the website's.
+      # Those files use the app's tsconfig, which extends Expo's, so the app's packages must be present.
+      - name: Install the mobile app's packages (no install scripts)
+        run: npm ci --prefix mobile --ignore-scripts
       - name: Migration safety check
         run: node scripts/check-migrations.mjs
       - name: Lint
@@ -69,6 +73,10 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # Some tests compare the mobile app's copies of shared logic (mobile/src/lib) with the website's.
+      # Those files use the app's tsconfig, which extends Expo's, so the app's packages must be present.
+      - name: Install the mobile app's packages (no install scripts)
+        run: npm ci --prefix mobile --ignore-scripts
       - name: Apply migrations to the test database
         run: npx --no-install prisma migrate deploy
       - name: Tests with the database
