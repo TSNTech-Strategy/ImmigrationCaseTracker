@@ -128,6 +128,17 @@ The assistant answers with Anthropic's Claude (model `claude-opus-5-5`), grounde
    Then **redeploy**.
 4. **Check:** sign in → Assistant → ask "What does Case Was Received mean?". Vercel → Logs shows one `assistant.answer` line per answer with token counts (never the question).
 
+## 10. Alerts, uptime and backups
+
+CasePingo emails an alert when something breaks in production: a server error (`src/instrumentation.ts`), a background job that failed after all its retries, or the 15-minute health watch finding the database, email or scheduled checks down or behind. Alerts never include customer data, and each kind is sent at most once an hour.
+
+1. **Who gets alerts.** By default everyone in `ADMIN_EMAILS`. To send them elsewhere, set `ALERT_EMAILS` (comma-separated) in Vercel (Production). Optionally add `ALERT_WEBHOOK_URL` for a Slack or Discord channel.
+2. **Uptime monitor.** The health watch runs inside the app, so it can't report the whole site being down. Add a free outside monitor (UptimeRobot, Better Stack) on `https://casepingo.com/api/health`, every 5 minutes, alerting your email or phone. It answers 503 when a part is down.
+3. **Backups.** Supabase → Project Settings → Add-ons: make sure daily backups are on, and consider Point-in-Time Recovery. See `docs/MIGRATIONS.md` for how database changes and rollbacks work.
+4. **Required checks.** GitHub → the repository → Settings → Branches → add a rule for `main` that requires the **Checks** and **Database tests** jobs (`.github/workflows/ci.yml`) to pass before merging.
+
+The encryption key can be replaced without losing data: see `docs/KEY-ROTATION.md`.
+
 ## Local development
 
 ```bash

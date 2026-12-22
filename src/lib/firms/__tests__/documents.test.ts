@@ -91,7 +91,9 @@ describe.skipIf(!url)("firm documents", () => {
     const [stored] = await readdir(join(dir, firmDir!));
     const raw = await readFile(join(dir, firmDir!, stored!));
     expect(raw.includes(Buffer.from("%PDF"))).toBe(false);
-    expect(raw.length).toBe(PDF.length + 28);
+    // "ICT2" + 4-byte key id + 12-byte IV + 16-byte tag (src/lib/crypto.ts).
+    expect(raw.length).toBe(PDF.length + 36);
+    expect(raw.subarray(0, 4).toString("latin1")).toBe("ICT2");
 
     const dl = await docs.download(owner, up.id);
     expect(dl).toMatchObject({ ok: true, name: "I-797C notice.pdf", contentType: "application/pdf" });

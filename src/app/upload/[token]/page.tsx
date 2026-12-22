@@ -4,6 +4,10 @@ import { RequestCheck, RequestProgress } from "@/components/request-check";
 import { FirmBrand } from "@/components/firm-brand";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { TooManyRequests } from "@/components/too-many-requests";
+import { prisma } from "@/lib/db";
+import { limitVisitor } from "@/lib/rate-limit";
 import { documentRequestService } from "@/lib/firms";
 import { ACCEPT } from "@/lib/firms/documents";
 import { REQUEST_ITEM_STATUS } from "@/lib/firms/requests";
@@ -72,6 +76,7 @@ export default function UploadPage(props: PageProps<"/upload/[token]">) {
 async function UploadView({ params, searchParams }: PageProps<"/upload/[token]">) {
   const { token } = await params;
   const { lang: requested } = await searchParams;
+  if (!(await limitVisitor(prisma, "uploadPage", await headers())).ok) return <TooManyRequests lang={requested === "es" ? "es" : "en"} />;
   const v = await documentRequestService().publicView(token);
   if (!v) notFound();
   const lang = requested === "es" || requested === "en" ? requested : v.client.locale;

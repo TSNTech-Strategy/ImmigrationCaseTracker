@@ -15,19 +15,22 @@ export const RETENTION_DAYS = {
   callLogs: 90,
   /** Deleted-account markers (stop a leftover session from recreating an account). */
   deletedAccounts: 90,
+  /** Traffic-limit counters for public links and alert throttling (no IP addresses, only daily-keyed hashes). */
+  rateLimits: 1,
 } as const;
 
 const DAY = 86_400_000;
 
 export async function runRetention(db: PrismaClient, now = new Date()) {
   const before = (days: number) => new Date(now.getTime() - days * DAY);
-  const [audit, requests, consents, calls, additions, tombstones] = await db.$transaction([
+  const [audit, requests, consents, calls, additions, tombstones, rateLimits] = await db.$transaction([
     db.auditLog.deleteMany({ where: { createdAt: { lt: before(RETENTION_DAYS.auditLog) } } }),
     db.deletionRequest.deleteMany({ where: { status: { in: ["COMPLETED", "REJECTED"] }, completedAt: { lt: before(RETENTION_DAYS.deletionRequests) } } }),
     db.caseConsent.deleteMany({ where: { caseId: null, withdrawnAt: { lt: before(RETENTION_DAYS.endedConsents) } } }),
     db.uscisCall.deleteMany({ where: { at: { lt: before(RETENTION_DAYS.callLogs) } } }),
     db.caseAddition.deleteMany({ where: { at: { lt: before(RETENTION_DAYS.callLogs) } } }),
     db.deletedAccount.deleteMany({ where: { deletedAt: { lt: before(RETENTION_DAYS.deletedAccounts) } } }),
+    db.rateLimitBucket.deleteMany({ where: { windowStart: { lt: before(RETENTION_DAYS.rateLimits) } } }),
   ]);
-  return { auditLog: audit.count, deletionRequests: requests.count, endedConsents: consents.count, uscisCalls: calls.count, caseAdditions: additions.count, deletedAccounts: tombstones.count };
+  return { auditLog: audit.count, deletionRequests: requests.count, endedConsents: consents.count, uscisCalls: calls.count, caseAdditions: additions.count, deletedAccounts: tombstones.count, rateLimits: rateLimits.count };
 }

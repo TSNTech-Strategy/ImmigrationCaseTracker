@@ -1,8 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import type { EmailDriver } from "@/lib/email";
 import { documentRequestEmail, withFirmLogo } from "@/lib/email/templates";
-import { sign } from "@/lib/crypto";
+import { sign, verifySignature } from "@/lib/crypto";
 import { checklistForForm, checklistItems } from "@/lib/checklists";
 import { logoPath } from "./branding";
 import { inboxOwner } from "./team";
@@ -41,9 +40,7 @@ export function readRequestToken(token: string): { id: string; version: number }
   const decoded = Buffer.from(body, "base64url").toString("utf8");
   const m = /^([a-z0-9]{10,40})\.(\d{1,6})$/.exec(decoded);
   if (!m) return null;
-  const expected = Buffer.from(sign(PURPOSE, decoded));
-  const got = Buffer.from(mac);
-  if (expected.length !== got.length || !timingSafeEqual(expected, got)) return null;
+  if (!verifySignature(PURPOSE, decoded, mac)) return null;
   return { id: m[1]!, version: Number(m[2]) };
 }
 

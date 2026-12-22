@@ -1,0 +1,83 @@
+# Runs on every pull request and every push to main. Make "Checks" and "Database tests" required
+# in GitHub (Settings → Branches → main) so a failing change can't be merged and deployed.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Same Node.js major version as the Vercel project.
+  NODE_VERSION: "26"
+# No USCIS credentials exist here, so the app and tests run in USCIS mock mode.
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Some tests compare the mobile app's copies of shared logic (mobile/src/lib) with the website's.
+      # Those files use the app's tsconfig, which extends Expo's, so the app's packages must be present.
+      - name: Install the mobile app's packages (no install scripts)
+        run: npm ci --prefix mobile --ignore-scripts
+      - name: Migration safety check
+        run: node scripts/check-migrations.mjs
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: casepingo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # A throwaway database that exists only for this run.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/casepingo_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/casepingo_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/casepingo_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # Some tests compare the mobile app's copies of shared logic (mobile/src/lib) with the website's.
+      # Those files use the app's tsconfig, which extends Expo's, so the app's packages must be present.
+      - name: Install the mobile app's packages (no install scripts)
+        run: npm ci --prefix mobile --ignore-scripts
+      - name: Apply migrations to the test database
+        run: npx --no-install prisma migrate deploy
+      - name: Tests with the database
+        run: npm test
