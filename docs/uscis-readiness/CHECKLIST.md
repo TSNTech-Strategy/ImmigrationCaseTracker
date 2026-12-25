@@ -134,7 +134,7 @@
 - [x] **Cross-tenant tests at the route level.**
 - [x] **Deletion tests.**
 - [x] **Update `docs/USCIS-PRODUCTION-ACCESS.md`:**
-  - Demos booked through April 2027.
+  - Demos booked through May 2027 (next openings June 2027, checked Dec 22, 2026).
   - Reply within 5 business days.
   - The website review.
   - DBA proof and who must attend the demo.
